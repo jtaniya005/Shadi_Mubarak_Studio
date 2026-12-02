@@ -4,11 +4,13 @@ import { useStore } from "../context/StoreContext";
 import Card from "../components/Card";
 import Icon from "../components/Icons";
 import Progress from "../components/Progress";
-import { THEMES, VENDORS, SHUBH_MUHURATS, REAL_STORIES } from "../data/mockData";
+import { THEMES, VENDORS, SHUBH_MUHURATS } from "../data/mockData";
 import { inr, days } from "../utils/helpers";
 
 function Dashboard({ onOpenVip }) {
-  const { s, set } = useStore();
+  const { s, set, vendors, siteContent } = useStore();
+  const allVendors = vendors || VENDORS;
+  const liveMuhurats = siteContent?.muhurats || SHUBH_MUHURATS;
   const spent = s.expenses.reduce((a, e) => a + e.amt, 0);
   const all = s.events.flatMap((e) => e.tasks);
   const done = all.filter((t) => t.done).length;
@@ -19,6 +21,7 @@ function Dashboard({ onOpenVip }) {
   const [matchVibe, setMatchVibe] = useState(s.theme || "Floral Pastel");
   const [matchGuests, setMatchGuests] = useState(250);
   const [matchBudget, setMatchBudget] = useState(1500000);
+  const [matcherApplied, setMatcherApplied] = useState(false);
 
   // Match calculations
   const estVenue = Math.round(matchBudget * 0.35);
@@ -32,29 +35,25 @@ function Dashboard({ onOpenVip }) {
       theme: matchVibe,
       city: matchCity
     });
+    setMatcherApplied(true);
+    setTimeout(() => setMatcherApplied(false), 2500);
   };
 
   return (
     <>
-      {/* Studio Command Center Breadcrumb */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", paddingBottom: "14px", borderBottom: "1px solid var(--line)", flexWrap: "wrap", gap: "10px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <Link to="/" style={{ fontSize: "0.9rem", fontWeight: 700, color: "var(--plum)" }}>
-            ← Back to Public Website
-          </Link>
-          <span className="muted">/</span>
-          <span style={{ fontWeight: 600, color: "var(--plum-deep)", fontSize: "0.92rem" }}>
-            Wedding Planning Studio
-          </span>
-        </div>
-        <div style={{ display: "flex", gap: "8px" }}>
+      {/* Studio Quick Links */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "18px", flexWrap: "wrap", gap: "10px" }}>
+        <span style={{ fontWeight: 700, color: "var(--plum-deep)", fontSize: "0.92rem", letterSpacing: "0.2px" }}>
+          Wedding Planning Studio
+        </span>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
           <Link to="/planner" className="btn ghost" style={{ padding: "6px 14px", fontSize: "0.82rem", display: "inline-flex", alignItems: "center", gap: 6 }}>
             <Icon name="planner" size={14} />
-            <span>Ceremony Planner & Seating</span>
+            <span>Ceremony Planner &amp; Seating</span>
           </Link>
           <Link to="/insights" className="btn ghost" style={{ padding: "6px 14px", fontSize: "0.82rem", display: "inline-flex", alignItems: "center", gap: 6 }}>
             <Icon name="insights" size={14} />
-            <span>AI Styling Insights</span>
+            <span>Styling &amp; Budget Insights</span>
           </Link>
         </div>
       </div>
@@ -63,15 +62,17 @@ function Dashboard({ onOpenVip }) {
       <div className="dashboard-exec-hero">
         <div className="exec-hero-top">
           <div>
-            <div className="exec-hero-tag">
-              <Icon name="sparkles" size={13} color="var(--gold-rich)" />
-              <span>Wedding Planning &bull; Command Center</span>
+            <div className="exec-hero-tag" style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <Icon name="sparkles" size={13} color="var(--gold-rich)" />
+                <span>Private Wedding Workspace</span>
+              </span>
             </div>
             <h1 className="exec-hero-title">
-              Wedding Planning &amp; Vendor Coordination
+              Your Wedding Planning Studio
             </h1>
             <p className="exec-hero-desc">
-              Your comprehensive wedding command center for auspicious ceremony timelines, verified vendor selections, budget tracking, and cultural checklists.
+              Manage your ceremony dates, theme aesthetic, budget allocations, shortlisted partners, and family checklists in one place.
             </p>
           </div>
 
@@ -177,52 +178,20 @@ function Dashboard({ onOpenVip }) {
         </div>
       </div>
 
-      {/* Trust & Verification Proof Strip */}
-      <div className="trust-strip">
-        <div className="trust-item">
-          <div className="trust-icon"><Icon name="shield" size={24} color="var(--gold-rich)" /></div>
-          <div className="trust-text">
-            <b>ShadiMubarak Verified™</b>
-            <span>Studio audited, price locked</span>
-          </div>
-        </div>
-        <div className="trust-item">
-          <div className="trust-icon"><Icon name="diya" size={24} color="var(--gold-rich)" /></div>
-          <div className="trust-text">
-            <b>Vedic Muhurat Engine</b>
-            <span>Panchang & Nakshatra aligned</span>
-          </div>
-        </div>
-        <div className="trust-item">
-          <div className="trust-icon"><Icon name="gem" size={24} color="var(--gold-rich)" /></div>
-          <div className="trust-text">
-            <b>Zero Hidden Markups</b>
-            <span>Direct transparent quotes</span>
-          </div>
-        </div>
-        <div className="trust-item">
-          <div className="trust-icon"><Icon name="crown" size={24} color="var(--gold-rich)" /></div>
-          <div className="trust-text">
-            <b>Vivah Concierge</b>
-            <span>Dedicated director support</span>
-          </div>
-        </div>
-      </div>
-
       {/* Dream Wedding Matcher & Cost Estimator */}
       <div className="matcher-box">
         <div className="matcher-header">
           <div>
             <h3 style={{ margin: 0, color: "var(--plum-deep)", display: "flex", alignItems: "center", gap: 8 }}>
               <Icon name="sparkles" size={18} color="var(--gold-rich)" />
-              <span>Dream Wedding Matcher & Cost Estimator</span>
+              <span>Wedding Budget &amp; Cost Estimator</span>
             </h3>
             <p className="muted" style={{ margin: "2px 0 0", fontSize: "0.85rem" }}>
-              Dial in your destination, vibe, and guest size to get instant budget benchmarks and vendor alignments.
+              Choose your destination, aesthetic, and guest count for instant category budget benchmarks.
             </p>
           </div>
-          <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--gold)", background: "var(--bg-warm)", padding: "4px 10px", borderRadius: "999px" }}>
-            Instant AI Guidance
+          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#8A5600", background: "var(--bg-warm)", padding: "4px 12px", borderRadius: "999px" }}>
+            Budget Estimator
           </span>
         </div>
 
@@ -267,7 +236,7 @@ function Dashboard({ onOpenVip }) {
             </p>
           </div>
           <button className="btn" onClick={applyMatcherToBudget}>
-            Apply Benchmark to My Budget
+            {matcherApplied ? "✓ Applied to Your Studio!" : "Apply Benchmark to My Budget"}
           </button>
         </div>
       </div>
@@ -287,7 +256,7 @@ function Dashboard({ onOpenVip }) {
           Selected by renowned Vedic astrologers with high Guna and Nakshatra harmony. Click any date to sync your ceremony calendar!
         </p>
         <div className="muhurat-grid">
-          {SHUBH_MUHURATS.map((m) => {
+          {liveMuhurats.map((m) => {
             const isCurrent = s.date === m.date;
             return (
               <div key={m.id} className={`muhurat-card ${isCurrent ? "active-date" : ""}`}>
@@ -322,9 +291,9 @@ function Dashboard({ onOpenVip }) {
           <div className="num">
             {inr(spent)} <small>of {inr(s.budget)}</small>
           </div>
-          <Progress v={(spent / s.budget) * 100} />
+          <Progress v={s.budget ? Math.min(100, (spent / s.budget) * 100) : 0} />
           <p className="muted" style={{ margin: "6px 0 0" }}>
-            {inr(s.budget - spent)} remaining to allocate
+            {inr(Math.max(0, (s.budget || 0) - spent))} remaining to allocate
           </p>
         </Card>
 
@@ -343,56 +312,10 @@ function Dashboard({ onOpenVip }) {
             {s.saved.length} <small>shortlisted</small>
           </div>
           <p className="muted" style={{ margin: "6px 0 0" }}>
-            {s.saved.map((id) => VENDORS.find((v) => v.id === id)?.name).filter(Boolean).join(", ") || "Nothing shortlisted yet"}
+            {s.saved.map((id) => allVendors.find((v) => v.id === id)?.name).filter(Boolean).join(", ") || "Nothing shortlisted yet"}
           </p>
         </Card>
       </div>
-
-      {/* Real Vivah Stories Showcase */}
-      <Card
-        title={
-          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Icon name="heart" size={20} color="var(--gold-rich)" />
-            <span>Real Vivah Celebrations — Stories & Inspiration</span>
-          </span>
-        }
-        aside={<span className="muted" style={{ fontSize: "0.85rem" }}>Curated by ShadiMubarak</span>}
-        className="mt"
-      >
-        <p className="muted" style={{ margin: "0 0 14px", fontSize: "0.9rem" }}>
-          Real couples who orchestrated their sacred union using ShadiMubarak verified partners and cultural ceremony tools.
-        </p>
-        <div className="grid g3">
-          {REAL_STORIES.map((story) => (
-            <div key={story.id} className="story-card">
-              <div className="story-couple">
-                <img src={story.image} alt={story.couple} className="story-avatar-img" />
-                <div className="story-couple-meta">
-                  <h4>{story.couple}</h4>
-                  <span>{story.venue} · {story.date}</span>
-                </div>
-              </div>
-
-              <div className="story-quote">
-                "{story.quote}"
-              </div>
-
-              <div style={{ fontSize: "0.82rem", color: "var(--mut)", margin: "4px 0 10px" }}>
-                <span>Guests: <b>{story.guests}</b></span> · <span>Spend: <b>{story.spendTier}</b></span>
-              </div>
-
-              <div className="story-tags">
-                <span className="story-tag">{story.theme}</span>
-                {story.vendorsUsed.slice(0, 2).map((vName) => (
-                  <span key={vName} className="story-tag" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-                    <Icon name="check" size={11} color="var(--emerald)" /> {vName}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Card>
 
       {/* Planning Checklist */}
       <Card title="Ceremony Checklist & Next Rituals" className="mt">
@@ -452,7 +375,7 @@ function Dashboard({ onOpenVip }) {
             <div className="vip-banner-text">
               <h3 style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Icon name="crown" size={20} color="var(--gold-rich)" />
-                <span>ShadiMubarak VIP Director Service</span>
+                <span>SubhVivah VIP Director Service</span>
               </h3>
               <p>
                 Looking for bespoke palace sourcing, pandit alignment for rare nakshatras, or end-to-end luxury hospitality? Our Senior Wedding Directors handle every negotiation on your behalf.

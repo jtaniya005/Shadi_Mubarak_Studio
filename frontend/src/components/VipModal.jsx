@@ -22,11 +22,11 @@ const VIP_DIRECTORS = [
 ];
 
 const SERVICE_PILLS = [
-  { id: "venues", label: "🏰 Palaces & Venues", desc: "Heritage forts, havelis & lakefront decks" },
-  { id: "catering", label: "🍽️ Royal Catering", desc: "Awadhi khansamas & bespoke gourmet tasting" },
-  { id: "decor", label: "🌸 Mandap & Floral Decor", desc: "3D visual sketches & couture mandaps" },
-  { id: "muhurat", label: "🪔 Vedic Pandits", desc: "Nakshatra alignment & cultural priests" },
-  { id: "full", label: "👑 Full White-Glove", desc: "End-to-end luxury management & guest care" }
+  { id: "venues", label: "Palaces & Venues", desc: "Heritage forts, havelis & lakefront decks" },
+  { id: "catering", label: "Royal Catering", desc: "Awadhi khansamas & bespoke gourmet tasting" },
+  { id: "decor", label: "Mandap & Floral Decor", desc: "3D visual sketches & couture mandaps" },
+  { id: "muhurat", label: "Vedic Pandits", desc: "Nakshatra alignment & cultural priests" },
+  { id: "full", label: "Full White-Glove", desc: "End-to-end luxury management & guest care" }
 ];
 
 export default function VipModal({ isOpen, onClose }) {
@@ -102,7 +102,7 @@ export default function VipModal({ isOpen, onClose }) {
           <div className="crest-halo">
             <Icon name="crown" size={30} color="var(--gold-rich)" />
           </div>
-          <h2>ShadiMubarak VIP Vivah Concierge</h2>
+          <h2>SubhVivah VIP Vivah Concierge</h2>
           <span className="vip-crest-tagline">
             White-Glove Royal Wedding Management &bull; Direct Rate Protection
           </span>

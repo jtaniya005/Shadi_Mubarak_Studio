@@ -17,7 +17,7 @@ export default function Icon({ name, size = 18, color = "currentColor", classNam
     case "vip":
       return (
         <svg {...props}>
-          <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v-2z" fill="currentColor" stroke="none" />
+          <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v-2z" fill={color} stroke="none" />
         </svg>
       );
 
@@ -35,7 +35,7 @@ export default function Icon({ name, size = 18, color = "currentColor", classNam
     case "muhurat":
       return (
         <svg {...props}>
-          <path d="M12 2c-.5 2.5-3 5-3 7.5A3 3 0 0012 12.5a3 3 0 003-3C15 7 12.5 4.5 12 2z" fill="currentColor" stroke="none" />
+          <path d="M12 2c-.5 2.5-3 5-3 7.5A3 3 0 0012 12.5a3 3 0 003-3C15 7 12.5 4.5 12 2z" fill={color} stroke="none" />
           <path d="M4 14c0 4.4 3.6 8 8 8s8-3.6 8-8H4z" />
           <path d="M2 14h20" />
         </svg>
@@ -47,7 +47,7 @@ export default function Icon({ name, size = 18, color = "currentColor", classNam
       return (
         <svg {...props}>
           <path d="M12 7a8 8 0 100 16 8 8 0 000-16z" />
-          <path d="M9 3l3-2 3 2-1 3H10L9 3z" fill="currentColor" stroke="none" />
+          <path d="M9 3l3-2 3 2-1 3H10L9 3z" fill={color} stroke="none" />
         </svg>
       );
 
@@ -188,6 +188,48 @@ export default function Icon({ name, size = 18, color = "currentColor", classNam
         </svg>
       );
 
+    case "arrowLeft":
+      return (
+        <svg {...props}>
+          <line x1="19" y1="12" x2="5" y2="12" />
+          <polyline points="12 19 5 12 12 5" />
+        </svg>
+      );
+
+    case "alertTriangle":
+    case "warning":
+      return (
+        <svg {...props}>
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+      );
+
+    case "eye":
+      return (
+        <svg {...props}>
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      );
+
+    case "eyeOff":
+      return (
+        <svg {...props}>
+          <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" />
+          <line x1="1" y1="1" x2="23" y2="23" />
+        </svg>
+      );
+
+    case "lock":
+      return (
+        <svg {...props}>
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0110 0v4" />
+        </svg>
+      );
+
     case "heart":
       return (
         <svg {...props}>
@@ -197,7 +239,7 @@ export default function Icon({ name, size = 18, color = "currentColor", classNam
 
     case "star":
       return (
-        <svg {...props} fill="currentColor" stroke="none">
+        <svg {...props} fill={color} stroke="none">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
         </svg>
       );
@@ -256,7 +298,7 @@ export default function Icon({ name, size = 18, color = "currentColor", classNam
       return (
         <svg {...props}>
           <line x1="22" y1="2" x2="11" y2="13" />
-          <polygon points="22 2 15 22 11 13 2 9 22 2" fill="currentColor" stroke="none" />
+          <polygon points="22 2 15 22 11 13 2 9 22 2" fill={color} stroke="none" />
         </svg>
       );
 

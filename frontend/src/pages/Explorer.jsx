@@ -8,7 +8,8 @@ import { VENDORS, CATS } from "../data/mockData";
 import { inr } from "../utils/helpers";
 
 function Explorer() {
-  const { s } = useStore();
+  const { s, vendors } = useStore();
+  const allVendors = vendors || VENDORS;
   const [searchParams] = useSearchParams();
   const paramCat = searchParams.get("cat");
   const [q, setQ] = useState("");
@@ -22,23 +23,29 @@ function Explorer() {
     if (paramCat) setCat(paramCat);
   }, [paramCat]);
 
+  const availableCities = useMemo(() => {
+    const base = new Set(["Jaipur", "Udaipur", "Delhi", "Goa", "Mumbai"]);
+    allVendors.forEach((v) => { if (v.city) base.add(v.city); });
+    return ["All", ...Array.from(base)];
+  }, [allVendors]);
+
   const list = useMemo(
     () =>
-      VENDORS.filter(
+      allVendors.filter(
         (v) =>
           (cat === "All" || v.cat === cat) &&
           (city === "All" || v.city === city) &&
           (!verifiedOnly || v.verified) &&
           (v.name.toLowerCase().includes(q.toLowerCase()) ||
             v.tagline?.toLowerCase().includes(q.toLowerCase()) ||
-            v.themes.some((t) => t.toLowerCase().includes(q.toLowerCase())))
+            (v.themes && v.themes.some((t) => t.toLowerCase().includes(q.toLowerCase()))))
       ).sort((a, b) => (sort === "rating" ? b.rating - a.rating : a.base - b.base)),
-    [q, cat, city, sort, verifiedOnly]
+    [allVendors, q, cat, city, sort, verifiedOnly]
   );
 
   const toggle = (id) =>
     setCmp((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < 3 ? [...c, id] : c));
-  const chosen = VENDORS.filter((v) => cmp.includes(v.id));
+  const chosen = allVendors.filter((v) => cmp.includes(v.id));
 
   return (
     <>
@@ -47,19 +54,19 @@ function Explorer() {
           <div style={{ display: "inline-block", background: "rgba(214, 150, 35, 0.15)", color: "var(--plum-deep)", padding: "3px 10px", borderRadius: "6px", fontSize: "0.8rem", fontWeight: 700, marginBottom: "6px" }}>
             CURATED VENDOR DIRECTORY
           </div>
-          <h1>Vendor Explorer</h1>
+          <h1>Vendor Directory</h1>
           <p className="muted" style={{ margin: "2px 0 0", fontSize: "0.95rem" }}>
-            Vendor directory for decor, photography, venues and catering with search, filters and comparison interface.
+            Discover verified heritage palaces, caterers, floral designers, and wedding filmmakers across India.
           </p>
         </div>
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
           <button
             className={`btn ghost ${verifiedOnly ? "on" : ""}`}
             onClick={() => setVerifiedOnly(!verifiedOnly)}
             style={{ borderRadius: "999px", display: "inline-flex", alignItems: "center" }}
           >
             <Icon name="shield" size={14} style={{ marginRight: 6 }} />
-            <span>{verifiedOnly ? "Showing Verified Only" : "Filter Verified Partners"}</span>
+            <span>{verifiedOnly ? "Showing Verified Only" : "Verified Partners Only"}</span>
           </button>
         </div>
       </div>
@@ -77,7 +84,7 @@ function Explorer() {
           ))}
         </select>
         <select aria-label="City" value={city} onChange={(e) => setCity(e.target.value)}>
-          {["All", "Jaipur", "Udaipur", "Delhi"].map((c) => (
+          {availableCities.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
@@ -113,7 +120,7 @@ function Explorer() {
         </div>
       )}
 
-      {/* Comparison Matrix with ShadiMubarak Verified indicators */}
+      {/* Comparison Matrix with SubhVivah Verified indicators */}
       <Card title={`Side-by-Side Comparison Matrix (${chosen.length}/3)`} className="mt">
         {chosen.length < 2 ? (
           <p className="muted" style={{ margin: 0 }}>
@@ -136,7 +143,7 @@ function Explorer() {
                   {chosen.map((v) => (
                     <td key={v.id}>
                       {v.verified ? (
-                        <span className="verified-tag">✓ ShadiMubarak Verified™</span>
+                        <span className="verified-tag">✓ SubhVivah Verified™</span>
                       ) : (
                         <span style={{ color: "var(--mut)" }}>Standard Partner</span>
                       )}
@@ -178,7 +185,7 @@ function Explorer() {
                 <tr>
                   <td>Key Themes</td>
                   {chosen.map((v) => (
-                    <td key={v.id}>{v.themes.join(", ")}</td>
+                    <td key={v.id}>{(v.themes || []).join(", ") || "Custom"}</td>
                   ))}
                 </tr>
                 <tr>

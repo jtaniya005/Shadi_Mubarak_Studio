@@ -237,7 +237,7 @@ const REAL_STORIES = [
     guests: 380,
     spendTier: "₹38L",
     accent: "#7a1d36",
-    quote: "ShadiMubarak's verified partners gave our families complete peace of mind. Every ritual unfolded like poetry.",
+    quote: "SubhVivah's verified partners gave our families complete peace of mind. Every ritual unfolded like poetry.",
     ceremonies: ["Royal Welcome", "Mehendi Bazaar", "Haveli Sangeet", "Sunset Saat Phere"],
     vendorsUsed: ["Rang Mahal Palace", "Saffron Table", "Frame Stories"],
     image: "/images/stories/tanvi-siddharth.jpg"
@@ -473,4 +473,13 @@ const INIT = {
   ]
 };
 
-export { THEMES, CATS, VENDORS, CAT_PLAN, SHUBH_MUHURATS, REAL_STORIES, CATEGORY_CARDS, TRADITIONS, VIP_CONCIERGE_FEATURES, INIT };
+const POPULAR_PACKAGES = [
+  { id: 1, name: "Full Weekend Heritage Suite", category: "Venue", vendor: "Rang Mahal Palace", price: 800000, priceFormatted: "₹8,00,000", selections: 142, tag: "Most Popular", desc: "3 days, 2 grand stages, 24 heritage guest rooms" },
+  { id: 2, name: "Mandap & Bespoke Stage Styling", category: "Decor", vendor: "Petal & Thread", price: 220000, priceFormatted: "₹2,20,000", selections: 128, tag: "Trending", desc: "Lotus floral mandap, royal entry walkway, lounge tents" },
+  { id: 3, name: "Photo + 4K Royal Cinematography", category: "Photography", vendor: "Frame Stories", price: 150000, priceFormatted: "₹1,50,000", selections: 114, tag: "Top Rated", desc: "2 candid photographers, 1 cinematographer, 4K teaser" },
+  { id: 4, name: "Grand Mewari Royal Banquet", category: "Catering", vendor: "Saffron Table", price: 1800, priceFormatted: "₹1,800/plate", selections: 96, tag: "Chef Curated", desc: "30 dishes, 6 live counters, midnight halwai bazaar" },
+  { id: 5, name: "Lakeside Sunset Deck Pheras", category: "Venue", vendor: "Lotus Greens", price: 520000, priceFormatted: "₹5,20,000", selections: 82, tag: "Scenic Pick", desc: "Lake Pichola deck, 350 guests, sunset fairy-lit mandap" },
+  { id: 6, name: "Signature Silk & Minimal Styling", category: "Decor", vendor: "Stone & Linen", price: 160000, priceFormatted: "₹1,60,000", selections: 75, tag: "Modern Minimal", desc: "Full bespoke venue styling, ivory silks, organic botanicals" }
+];
+
+export { THEMES, CATS, VENDORS, CAT_PLAN, SHUBH_MUHURATS, REAL_STORIES, CATEGORY_CARDS, TRADITIONS, VIP_CONCIERGE_FEATURES, POPULAR_PACKAGES, INIT };

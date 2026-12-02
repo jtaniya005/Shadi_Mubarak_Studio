@@ -1,6 +1,6 @@
-# ShadiMubarak — Luxury Wedding Planning & Vendor Coordination Studio
+# SubhVivah — Luxury Wedding Planning & Vendor Coordination Studio
 
-**ShadiMubarak** is a modern, responsive wedding planning and vendor coordination web platform built with React 18, React Router, custom SVG visualizations, and client-side `localStorage` persistence. It unifies palatial vendor discovery, side-by-side vendor comparisons, cultural ceremony timelines, interactive guest-list seating layouts, itemized wedding accounts, and rule-based AI styling intelligence into one seamless luxury experience.
+**SubhVivah** is a modern, responsive wedding planning and vendor coordination web platform built with React 18, React Router, custom SVG visualizations, and client-side `localStorage` persistence. It unifies palatial vendor discovery, side-by-side vendor comparisons, cultural ceremony timelines, interactive guest-list seating layouts, itemized wedding accounts, and rule-based AI styling intelligence into one seamless luxury experience.
 
 ---
 
@@ -80,7 +80,7 @@
 git clone https://github.com/jtaniya005/Shadi_Mubarak_Studio.git
 
 # Navigate to project directory
-cd Shadi_Mubarak_Studio
+cd SubhVivah
 
 # Install dependencies
 npm install

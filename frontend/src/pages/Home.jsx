@@ -1,15 +1,22 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useStore } from "../context/StoreContext";
-import Arch from "../components/Arch";
 import Icon from "../components/Icons";
 import VendorCard from "../components/VendorCard";
-import { VENDORS, SHUBH_MUHURATS, REAL_STORIES, CATEGORY_CARDS, THEMES } from "../data/mockData";
+import { VENDORS, SHUBH_MUHURATS, REAL_STORIES, CATEGORY_CARDS } from "../data/mockData";
 import { inr, days } from "../utils/helpers";
 
 function Home({ onOpenVip }) {
-  const { s, set } = useStore();
+  const { s, set, vendors, siteContent } = useStore();
   const navigate = useNavigate();
+
+  const allVendors = vendors && vendors.length > 0 ? vendors : VENDORS;
+  const hero = siteContent?.hero || {};
+  const spotlight = siteContent?.studioSpotlight || {};
+  const vipBanner = siteContent?.vipBanner || {};
+  const categories = siteContent?.categories?.length ? siteContent.categories : CATEGORY_CARDS;
+  const stories = siteContent?.stories || REAL_STORIES;
+  const muhurats = siteContent?.muhurats || SHUBH_MUHURATS;
 
   // Hero Quick Search / Matcher states
   const [city, setCity] = useState(s.city || "Jaipur");
@@ -23,26 +30,26 @@ function Home({ onOpenVip }) {
     navigate(cat === "All" ? "/vendors" : `/vendors?cat=${cat}`);
   };
 
-  const featuredVendors = VENDORS.filter((v) => v.verified).slice(0, 4);
+  const featuredVendors = allVendors.filter((v) => v.verified).slice(0, 4);
 
   return (
     <div className="website-container">
       {/* Grand Website Hero Banner */}
-      <section className="web-hero">
+      <section className="web-hero" style={hero.image ? { backgroundImage: `linear-gradient(135deg, rgba(26, 4, 25, 0.88), rgba(76, 21, 68, 0.72)), url(${hero.image})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
         <div className="web-hero-content">
           <div className="web-hero-badge">
             <span className="pulse-dot"></span>
             <Icon name="sparkles" size={14} color="var(--gold-soft)" style={{ marginRight: 6 }} />
-            <span>India's Premier Royal Wedding Planning & Sourcing Studio</span>
+            <span>{hero.eyebrow || "India's Premier Royal Wedding Planning & Sourcing Studio"}</span>
           </div>
 
           <h1 className="web-hero-title">
-            Where Sacred Indian Weddings<br />
-            <span>Begin in Grandeur.</span>
+            {hero.titleLine1 || "Where Sacred Indian Weddings"}<br />
+            <span>{hero.titleHighlight || "Begin in Grandeur."}</span>
           </h1>
 
           <p className="web-hero-subtitle">
-            Curate your fairytale celebration with handpicked heritage palaces, verified master caterers, astrologically matched Vedic Shubh Muhurats, and stress-free ceremony timelines.
+            {hero.subtitle || "Curate your fairytale celebration with handpicked heritage palaces, verified master caterers, astrologically matched Vedic Shubh Muhurats, and stress-free ceremony timelines."}
           </p>
 
           {/* Interactive Hero Quick-Planner & Filter Bar */}
@@ -98,17 +105,19 @@ function Home({ onOpenVip }) {
           {/* Studio Quick-Access Ticker */}
           <div className="couple-wedding-bar">
             <div className="couple-info">
-              <b>Private Wedding Studio</b>
-              <span>Personalized timelines, seating layouts &amp; live budget ledger</span>
+              <b>{s.currentUser?.name || s.couple || "Private Wedding Studio"}</b>
+              <span>{s.city} Celebration · Live budget ledger &amp; ceremony milestones</span>
             </div>
-            <div className="countdown-pill" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Icon name="sparkles" size={14} color="var(--gold-soft)" />
-              <span>Personalized for Your Ceremony</span>
+            <div className="couple-bar-actions">
+              <div className="countdown-pill" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Icon name="sparkles" size={14} color="var(--gold)" />
+                <span>{s.date ? `${s.date} Muhurat` : "Personalized Ceremony"}</span>
+              </div>
+              <Link to="/dashboard" className="btn ghost" style={{ borderRadius: "999px", padding: "7px 16px", fontSize: "0.82rem", display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
+                <span>Open Wedding Studio</span>
+                <Icon name="arrowRight" size={13} />
+              </Link>
             </div>
-            <Link to="/dashboard" className="btn ghost" style={{ borderRadius: "999px", padding: "6px 14px", fontSize: "0.82rem", display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <span>Open Wedding Studio</span>
-              <Icon name="arrowRight" size={13} />
-            </Link>
           </div>
         </div>
       </section>
@@ -119,7 +128,7 @@ function Home({ onOpenVip }) {
           <div className="trust-item">
             <div className="trust-icon"><Icon name="shield" size={24} color="var(--gold-rich)" /></div>
             <div className="trust-text">
-              <b>ShadiMubarak Verified™</b>
+              <b>SubhVivah Verified™</b>
               <span>Physical studio audit & locked pricing</span>
             </div>
           </div>
@@ -158,7 +167,7 @@ function Home({ onOpenVip }) {
         </div>
 
         <div className="category-grid">
-          {CATEGORY_CARDS.map((c) => (
+          {categories.map((c) => (
             <div key={c.cat} className="category-card" onClick={() => navigate(`/vendors?cat=${c.cat}`)}>
               <div className="cat-card-img-wrap">
                 <img src={c.image} alt={c.title} className="cat-card-img" loading="lazy" />
@@ -179,13 +188,13 @@ function Home({ onOpenVip }) {
         <div className="section-head">
           <div>
             <span className="section-eyebrow">HANDPICKED QUALITY</span>
-            <h2 className="section-title">Featured ShadiMubarak Verified™ Partners</h2>
+            <h2 className="section-title">Featured SubhVivah Verified™ Partners</h2>
             <p className="muted" style={{ margin: "4px 0 0", fontSize: "0.92rem" }}>
               Each partner is audited for on-ground performance, contract reliability, and transparent pricing.
             </p>
           </div>
           <Link to="/vendors" className="btn ghost" style={{ alignSelf: "flex-end" }}>
-            Explore Full Directory ({VENDORS.length}) →
+            Explore Full Directory ({allVendors.length}) →
           </Link>
         </div>
 
@@ -213,7 +222,7 @@ function Home({ onOpenVip }) {
         </div>
 
         <div className="muhurat-grid">
-          {SHUBH_MUHURATS.map((m) => {
+          {muhurats.map((m) => {
             const isCurrent = s.date === m.date;
             return (
               <div key={m.id} className={`muhurat-card ${isCurrent ? "active-date" : ""}`}>
@@ -246,20 +255,20 @@ function Home({ onOpenVip }) {
       <section className="section-wrap">
         <div className="studio-spotlight-card">
           <div className="studio-spotlight-text">
-            <span className="section-eyebrow" style={{ color: "var(--gold-soft)" }}>COUPLE'S COMMAND CENTER</span>
-            <h2>The ShadiMubarak Wedding Studio</h2>
+            <span className="section-eyebrow" style={{ color: "var(--gold-soft)" }}>{spotlight.eyebrow || "COUPLE'S COMMAND CENTER"}</span>
+            <h2>{spotlight.title || "The SubhVivah Wedding Studio"}</h2>
             <p>
-              Leave the stress of chaotic notebooks behind. Our private studio puts your wedding countdown arch, cultural ceremony timelines (Roka, Haldi, Chooda, Sangeet, Saat Phere), visual table seating studio, and itemized budget donut in one serene place.
+              {spotlight.description || "Leave the stress of chaotic notebooks behind. Our private studio puts your wedding countdown arch, cultural ceremony timelines (Roka, Haldi, Chooda, Sangeet, Saat Phere), visual table seating studio, and itemized budget donut in one serene place."}
             </p>
             <div className="studio-features-list">
               <div><Icon name="check" size={13} color="var(--gold-soft)" style={{ marginRight: 8 }} /> Auspicious Ceremony Timelines &amp; Muhurats</div>
               <div><Icon name="check" size={13} color="var(--gold-soft)" style={{ marginRight: 8 }} /> Cultural Tradition Ritual Packs (North Indian, Marwari, South Indian)</div>
               <div><Icon name="check" size={13} color="var(--gold-soft)" style={{ marginRight: 8 }} /> Visual Banqueting Seating Studio (Tables T1–T4)</div>
               <div><Icon name="check" size={13} color="var(--gold-soft)" style={{ marginRight: 8 }} /> Itemized Budget Allocation &amp; Due Accounts Tracking</div>
-              <div><Icon name="check" size={13} color="var(--gold-soft)" style={{ marginRight: 8 }} /> Private Rule-Based AI Styling Heuristics</div>
+              <div><Icon name="check" size={13} color="var(--gold-soft)" style={{ marginRight: 8 }} /> Personalized Theme &amp; Vendor Recommendations</div>
             </div>
             <Link to="/dashboard" className="btn" style={{ background: "linear-gradient(135deg, var(--gold-rich), #c5861b)", color: "var(--plum-deep)", marginTop: "12px", display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
-              <span>Enter Wedding Studio &amp; Planner</span>
+              <span>{spotlight.ctaText || "Enter Wedding Studio & Planner"}</span>
               <Icon name="arrowRight" size={14} />
             </Link>
           </div>
@@ -273,7 +282,10 @@ function Home({ onOpenVip }) {
               <div className="mini-dash-body">
                 <div className="mini-dash-title">{s.couple || "Royal Wedding Celebration"}</div>
                 <div className="mini-dash-date">
-                  <span>📅 {new Date(s.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                    <Icon name="calendar" size={13} color="var(--gold-rich)" />
+                    {new Date(s.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  </span>
                   <span className="mini-dash-days">{days(s.date)} days away</span>
                 </div>
                 <div className="mini-dash-stats">
@@ -308,7 +320,7 @@ function Home({ onOpenVip }) {
             <span className="section-eyebrow">AUTHENTIC STORIES</span>
             <h2 className="section-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <Icon name="heart" size={22} color="var(--gold-rich)" />
-              <span>Real Celebrations with ShadiMubarak</span>
+              <span>Real Celebrations with SubhVivah</span>
             </h2>
             <p className="muted" style={{ margin: "4px 0 0", fontSize: "0.92rem" }}>
               Couples who turned their wedding dreams into unforgettable memories.
@@ -317,10 +329,10 @@ function Home({ onOpenVip }) {
         </div>
 
         <div className="grid g3 mt">
-          {REAL_STORIES.map((story) => (
+          {stories.map((story) => (
             <div key={story.id} className="story-card">
               <div className="story-couple">
-                <img src={story.image} alt={story.couple} className="story-avatar-img" />
+                <img src={story.image || "/images/stories/tanvi-siddharth.jpg"} alt={story.couple} className="story-avatar-img" />
                 <div className="story-couple-meta">
                   <h4>{story.couple}</h4>
                   <span>{story.venue} · {story.date}</span>
@@ -337,7 +349,7 @@ function Home({ onOpenVip }) {
 
               <div className="story-tags">
                 <span className="story-tag">{story.theme}</span>
-                {story.vendorsUsed.slice(0, 2).map((vName) => (
+                {(story.vendorsUsed || []).slice(0, 2).map((vName) => (
                   <span key={vName} className="story-tag" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
                     <Icon name="check" size={11} color="var(--emerald)" /> {vName}
                   </span>
@@ -355,14 +367,14 @@ function Home({ onOpenVip }) {
             <div className="vip-banner-text">
               <h3 style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Icon name="crown" size={22} color="var(--gold-rich)" />
-                <span>ShadiMubarak VIP Wedding Director Service</span>
+                <span>{vipBanner.title || "SubhVivah VIP Wedding Director Service"}</span>
               </h3>
               <p>
-                Require private haveli inspections, rare nakshatra pandit bookings, or bespoke menu curation? Our Senior Wedding Directors handle every negotiation and on-site protocol on your behalf.
+                {vipBanner.description || "Require private haveli inspections, rare nakshatra pandit bookings, or bespoke menu curation? Our Senior Wedding Directors handle every negotiation and on-site protocol on your behalf."}
               </p>
             </div>
             <button className="vip-btn" onClick={onOpenVip}>
-              Schedule Free 1-on-1 Consultation
+              {vipBanner.ctaText || "Schedule Free 1-on-1 Consultation"}
             </button>
           </div>
         </div>

@@ -9,13 +9,16 @@ import { inr, newId } from "../utils/helpers";
 
 function Profile() {
   const { id } = useParams();
-  const { s, set } = useStore();
-  const v = VENDORS.find((x) => x.id === +id);
+  const { s, set, vendors } = useStore();
+  const allVendors = vendors && vendors.length > 0 ? vendors : VENDORS;
+  const v = allVendors.find((x) => String(x.id) === String(id) || String(x._id) === String(id));
   const [pk, setPk] = useState(0);
   const [note, setNote] = useState("");
   const [ok, setOk] = useState(false);
 
   useEffect(() => {
+    setPk(0);
+    setOk(false);
     if (v) {
       set((o) => ({
         views: { ...o.views, [v.cat]: (o.views[v.cat] || 0) + 1 }
@@ -33,6 +36,11 @@ function Profile() {
     );
   }
 
+  const packages =
+    Array.isArray(v.pk) && v.pk.length > 0
+      ? v.pk
+      : [["Custom Package", v.base || 100000, "Bespoke wedding service tailored to your celebration"]];
+  const activePkg = packages[pk] || packages[0];
   const isSaved = s.saved.includes(v.id);
 
   const submit = (e) => {
@@ -43,7 +51,7 @@ function Profile() {
         {
           id: newId(),
           vid: v.id,
-          pkg: v.pk[pk][0],
+          pkg: activePkg[0] || "Custom Package",
           note,
           date: new Date().toISOString()
         }
@@ -92,7 +100,7 @@ function Profile() {
                 {v.verified && (
                   <span className="verified-tag" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                     <Icon name="shield" size={12} color="var(--emerald)" />
-                    ShadiMubarak Verified™
+                    SubhVivah Verified™
                   </span>
                 )}
               </div>
@@ -116,12 +124,12 @@ function Profile() {
             <span className="muted" style={{ fontSize: "0.9rem" }}>· High Guna & Theme Alignment with <b>{s.theme}</b></span>
           </div>
 
-          {/* ShadiMubarak Verified Trust Box */}
+          {/* SubhVivah Verified Trust Box */}
           {v.verified && (
             <div className="verified-audit-box">
               <b style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <Icon name="shield" size={16} color="var(--gold-rich)" />
-                <span>ShadiMubarak Verified™ Guarantee & Audited Credentials</span>
+                <span>SubhVivah Verified™ Guarantee & Audited Credentials</span>
               </b>
               <div className="verified-audit-list">
                 {v.verifiedPoints?.map((p, idx) => (
@@ -139,14 +147,14 @@ function Profile() {
           )}
 
           <p style={{ margin: "16px 0 8px", fontSize: "0.95rem" }}>
-            <b>Themes & Aesthetics:</b> {v.themes.join(", ")}.
+            <b>Themes &amp; Aesthetics:</b> {(v.themes || ["Royal Heritage"]).join(", ")}.
           </p>
 
-          <h3 style={{ marginTop: "24px" }}>Available Packages & Service Tiers</h3>
+          <h3 style={{ marginTop: "24px" }}>Available Packages &amp; Service Tiers</h3>
           <div className="pkgs" role="radiogroup" aria-label="Packages">
-            {v.pk.map((p, i) => (
+            {packages.map((p, i) => (
               <button
-                key={p[0]}
+                key={`${p[0]}-${i}`}
                 role="radio"
                 aria-checked={pk === i}
                 className={`pkg ${pk === i ? "on" : ""}`}
@@ -163,7 +171,7 @@ function Profile() {
           <form onSubmit={submit} className="quote">
             <h3 style={{ margin: 0 }}>Request Direct Quotation</h3>
             <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
-              Selected Package: <b>{v.pk[pk][0]}</b> ({v.cat === "Catering" ? `₹${v.pk[pk][1]}/plate` : inr(v.pk[pk][1])}). Direct studio response within 4 hours.
+              Selected Package: <b>{activePkg[0]}</b> ({v.cat === "Catering" ? `₹${activePkg[1]}/plate` : inr(activePkg[1])}). Direct studio response within 4 hours.
             </p>
             <textarea
               required
@@ -178,7 +186,7 @@ function Profile() {
             {ok && (
               <p className="ok" role="status" style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <Icon name="checkCircle" size={16} color="var(--emerald)" />
-                <span>Quote request submitted for <b>{v.pk[pk][0]}</b>. You can track this and other bids inside the Wedding Planner!</span>
+                <span>Quote request submitted for <b>{activePkg[0]}</b>. You can track this and other bids inside the Wedding Planner!</span>
               </p>
             )}
           </form>

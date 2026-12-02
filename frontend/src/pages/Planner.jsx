@@ -8,11 +8,13 @@ import { VENDORS, CAT_PLAN, TRADITIONS } from "../data/mockData";
 import { inr, newId } from "../utils/helpers";
 
 function Planner() {
-  const { s, set } = useStore();
+  const { s, set, vendors } = useStore();
+  const allVendors = vendors && vendors.length > 0 ? vendors : VENDORS;
   const [tab, setTab] = useState("timeline");
   const [ev, setEv] = useState("");
   const [evd, setEvd] = useState("");
   const [g, setG] = useState("");
+  const [gSide, setGSide] = useState("Bride");
   const [ex, setEx] = useState({ item: "", cat: "Venue", amt: "" });
   const [packFeedback, setPackFeedback] = useState("");
 
@@ -60,7 +62,7 @@ function Planner() {
       events: [...o.events, ...newEvents]
     }));
 
-    setPackFeedback(`✨ Successfully loaded ${pack.length} traditional ceremonies for ${traditionName}!`);
+    setPackFeedback(`Loaded ${pack.length} traditional ceremonies for ${traditionName}.`);
     setTimeout(() => setPackFeedback(""), 4000);
   };
 
@@ -266,11 +268,11 @@ function Planner() {
             className="inline mt"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!g) return;
+              if (!g.trim()) return;
               set((o) => ({
                 guests: [
                   ...o.guests,
-                  { id: newId(), name: g, side: "Bride", rsvp: "Pending", table: 1 }
+                  { id: newId(), name: g.trim(), side: gSide, rsvp: "Pending", table: 1 }
                 ]
               }));
               setG("");
@@ -282,6 +284,10 @@ function Planner() {
               onChange={(e) => setG(e.target.value)}
               style={{ flex: 1, minWidth: "220px" }}
             />
+            <select aria-label="Family side" value={gSide} onChange={(e) => setGSide(e.target.value)}>
+              <option value="Bride">Bride's Side</option>
+              <option value="Groom">Groom's Side</option>
+            </select>
             <button className="btn">Add to Guest List</button>
           </form>
 
@@ -356,7 +362,7 @@ function Planner() {
               <div className="num">
                 {inr(spent)} <small>allocated of {inr(s.budget)}</small>
               </div>
-              <Progress v={(spent / s.budget) * 100} />
+              <Progress v={s.budget ? Math.min(100, (spent / s.budget) * 100) : 0} />
               <div style={{ marginTop: "14px" }}>
                 <label className="muted" style={{ display: "block", fontSize: "0.85rem", marginBottom: "4px" }}>
                   Adjust Total Wedding Budget Target:
@@ -426,7 +432,7 @@ function Planner() {
                   }
                   title="Click to toggle Paid/Due status"
                 >
-                  {e.paid ? "✓ Paid" : "⚠ Due"}
+                  {e.paid ? "Paid" : "Payment Due"}
                 </button>
               </div>
             ))}
@@ -446,7 +452,7 @@ function Planner() {
             s.quotes.map((q) => (
               <div key={q.id} className="guest">
                 <div>
-                  <b>{VENDORS.find((v) => v.id === q.vid)?.name || "Vendor Partner"}</b>
+                  <b>{allVendors.find((v) => String(v.id) === String(q.vid))?.name || "Vendor Partner"}</b>
                   <span className="muted" style={{ display: "block", fontSize: "0.85rem" }}>
                     Package: {q.pkg}
                   </span>

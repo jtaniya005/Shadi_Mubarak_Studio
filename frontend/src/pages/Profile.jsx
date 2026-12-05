@@ -5,7 +5,7 @@ import Arch from "../components/Arch";
 import Icon from "../components/Icons";
 import Stars from "../components/Stars";
 import { VENDORS } from "../data/mockData";
-import { inr, newId } from "../utils/helpers";
+import { inr, newId, toneForId } from "../utils/helpers";
 
 function Profile() {
   const { id } = useParams();
@@ -14,6 +14,7 @@ function Profile() {
   const v = allVendors.find((x) => String(x.id) === String(id) || String(x._id) === String(id));
   const [pk, setPk] = useState(0);
   const [note, setNote] = useState("");
+  const [quoteErr, setQuoteErr] = useState("");
   const [ok, setOk] = useState(false);
   const lastTrackedIdRef = useRef(null);
 
@@ -50,6 +51,12 @@ function Profile() {
 
   const submit = (e) => {
     e.preventDefault();
+    setQuoteErr("");
+    const cleanNote = note.trim();
+    if (!cleanNote) {
+      setQuoteErr("Please enter your wedding dates, guest count, or requirements before submitting.");
+      return;
+    }
     set((o) => ({
       quotes: [
         ...o.quotes,
@@ -57,7 +64,7 @@ function Profile() {
           id: newId(),
           vid: v.id,
           pkg: activePkg[0] || "Custom Package",
-          note,
+          note: cleanNote,
           date: new Date().toISOString()
         }
       ]
@@ -82,9 +89,9 @@ function Profile() {
           {v.image ? (
             <img src={v.image} alt={v.name} className="profile-hero-img" />
           ) : (
-            <Arch tone={["plum", "teal", "rose", "gold"][v.id % 4]} className="pArch">
+            <Arch tone={toneForId(v.id)} className="pArch">
               <span style={{ fontSize: "2rem", marginBottom: "8px" }}>
-                {v.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
+                {(v.name || "SV").split(" ").map((w) => w[0]).slice(0, 2).join("")}
               </span>
               <b style={{ fontSize: "1.4rem" }}>{v.name}</b>
             </Arch>
@@ -173,7 +180,7 @@ function Profile() {
           </div>
 
           {/* Request Quote Card */}
-          <form onSubmit={submit} className="quote">
+          <form onSubmit={submit} noValidate className="quote">
             <h3 style={{ margin: 0 }}>Request Direct Quotation</h3>
             <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
               Selected Package: <b>{activePkg[0]}</b> ({v.cat === "Catering" ? `₹${activePkg[1]}/plate` : inr(activePkg[1])}). Direct studio response within 4 hours.
@@ -182,8 +189,16 @@ function Profile() {
               required
               placeholder="E.g. Estimated guest count, dates of Sangeet & Saat Phere, dietary notes or special custom setup..."
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => {
+                setNote(e.target.value);
+                if (quoteErr) setQuoteErr("");
+              }}
             />
+            {quoteErr && (
+              <p style={{ margin: 0, fontSize: "0.82rem", fontWeight: 600, color: "var(--rose)" }}>
+                {quoteErr}
+              </p>
+            )}
             <button className="btn" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <Icon name="send" size={15} />
               <span>Submit Quote Request</span>

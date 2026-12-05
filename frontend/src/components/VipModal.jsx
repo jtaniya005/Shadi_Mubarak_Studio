@@ -43,6 +43,8 @@ export default function VipModal({ isOpen, onClose }) {
   const [contactMode, setContactMode] = useState("WhatsApp");
   const [copiedCode, setCopiedCode] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [imgFailed, setImgFailed] = useState(false);
 
   // Sync latest couple name & city whenever modal opens so edits made on Dashboard reflect here
   useEffect(() => {
@@ -51,8 +53,10 @@ export default function VipModal({ isOpen, onClose }) {
       setCoupleName(s.couple);
     }
     if (s.city) {
-      setCity(s.city === "Delhi" ? "Delhi NCR" : s.city);
+      setCity(s.city === "Delhi NCR" ? "Delhi" : s.city);
     }
+    setFormError("");
+    setImgFailed(false);
     setSubmitted(Boolean(s.conciergeRequested));
   }, [isOpen, s.couple, s.city, s.conciergeRequested]);
 
@@ -66,12 +70,26 @@ export default function VipModal({ isOpen, onClose }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setFormError("");
+
+    const cleanCouple = coupleName.trim();
+    if (!cleanCouple) {
+      setFormError("Please enter the couple or family name.");
+      return;
+    }
+
+    const cleanPhone = phone.trim();
+    const digitsOnly = cleanPhone.replace(/\D/g, "");
+    if (!cleanPhone || !/^[+\d\s\-()]+$/.test(cleanPhone) || digitsOnly.length < 10 || digitsOnly.length > 15) {
+      setFormError("Please enter a valid 10-digit WhatsApp or phone number (e.g. +91 98765 43210).");
+      return;
+    }
+
     const assignedDirector = VIP_DIRECTORS[city === "Jaipur" || city === "Udaipur" ? 0 : 1];
     const refCode = `VIP-ROYAL-${Math.floor(1000 + Math.random() * 9000)}`;
-    const effectiveCouple = coupleName.trim() || s.couple || "Royal Wedding Celebration";
 
     set({
-      couple: effectiveCouple,
+      couple: cleanCouple,
       conciergeRequested: true,
       conciergeDetails: {
         director: assignedDirector,
@@ -80,9 +98,9 @@ export default function VipModal({ isOpen, onClose }) {
         city,
         budgetTier,
         guests,
-        phone,
+        phone: cleanPhone,
         contactMode,
-        coupleName: effectiveCouple,
+        coupleName: cleanCouple,
         requestedAt: new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
       }
     });
@@ -133,11 +151,32 @@ export default function VipModal({ isOpen, onClose }) {
 
             {/* Director Profile Card */}
             <div className="vip-director-card">
-              <img
-                src={s.conciergeDetails.director.image}
-                alt={s.conciergeDetails.director.name}
-                className="director-photo-img"
-              />
+              {!imgFailed && s.conciergeDetails.director?.image ? (
+                <img
+                  src={s.conciergeDetails.director.image}
+                  alt={s.conciergeDetails.director.name}
+                  className="director-photo-img"
+                  onError={() => setImgFailed(true)}
+                />
+              ) : (
+                <div
+                  className="director-photo-img"
+                  style={{
+                    display: "grid",
+                    placeItems: "center",
+                    background: "linear-gradient(135deg, var(--plum), var(--plum-deep))",
+                    color: "var(--gold-rich)",
+                    fontWeight: 800,
+                    fontSize: "1.2rem"
+                  }}
+                >
+                  {(s.conciergeDetails.director?.name || "VD")
+                    .split(" ")
+                    .map((w) => w[0])
+                    .slice(0, 2)
+                    .join("")}
+                </div>
+              )}
               <div className="director-info">
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <h3 style={{ margin: 0 }}>{s.conciergeDetails.director.name}</h3>
@@ -225,7 +264,27 @@ export default function VipModal({ isOpen, onClose }) {
           </div>
         ) : (
           /* Consultation Request Form */
-          <form onSubmit={handleSubmit} className="vip-consultation-form">
+          <form onSubmit={handleSubmit} noValidate className="vip-consultation-form">
+            {formError && (
+              <div
+                style={{
+                  background: "rgba(217, 59, 93, 0.08)",
+                  border: "1px solid rgba(217, 59, 93, 0.25)",
+                  color: "var(--rose)",
+                  padding: "9px 12px",
+                  borderRadius: "8px",
+                  fontSize: "0.82rem",
+                  fontWeight: 600,
+                  marginBottom: "14px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px"
+                }}
+              >
+                <Icon name="alertTriangle" size={14} color="var(--rose)" />
+                <span>{formError}</span>
+              </div>
+            )}
             {/* Step 1: Select Services */}
             <div className="form-group" style={{ marginBottom: 18 }}>
               <label className="vip-field-label">
@@ -266,7 +325,7 @@ export default function VipModal({ isOpen, onClose }) {
               <div className="form-group">
                 <label className="vip-field-label">Preferred Destination City</label>
                 <select value={city} onChange={(e) => setCity(e.target.value)}>
-                  {["Jaipur", "Udaipur", "Delhi NCR", "Goa", "Mumbai", "Jodhpur"].map((c) => (
+                  {["Jaipur", "Udaipur", "Delhi", "Goa", "Mumbai", "Jodhpur"].map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>

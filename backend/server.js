@@ -66,6 +66,11 @@ function authRateLimit(req, res, next) {
   const now = Date.now();
   const windowMs = 15 * 60 * 1000;
   const maxAttempts = 25;
+  if (authRateMap.size > 500) {
+    for (const [k, v] of authRateMap.entries()) {
+      if (now > v.resetAt) authRateMap.delete(k);
+    }
+  }
   const entry = authRateMap.get(key);
   if (!entry || now > entry.resetAt) {
     authRateMap.set(key, { count: 1, resetAt: now + windowMs });
@@ -171,15 +176,28 @@ app.get("/api/content", async (_req, res) => {
 
 app.post("/api/auth/register", authRateLimit, async (req, res) => {
   try {
-    const { name, email, password, phone, role, weddingDetails, rememberMe = true } = req.body;
-    const cleanEmail = (email || "").trim().toLowerCase();
+    const { name, email, password, phone, role, weddingDetails, rememberMe = true } = req.body || {};
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
     if (!cleanEmail || !emailRegex.test(cleanEmail)) {
       return res.status(400).json({ error: "Please provide a valid email address (e.g. name@domain.com)." });
     }
-    if (!password || password.length < 6) {
-      return res.status(400).json({ error: "Password must be at least 6 characters." });
+    if (typeof password !== "string" || !password.trim() || password.trim().length < 6) {
+      return res.status(400).json({ error: "Password is required and must be at least 6 non-space characters." });
     }
+    if (password.length > 128) {
+      return res.status(400).json({ error: "Password must be 128 characters or fewer." });
+    }
+
+    const cleanName = typeof name === "string" ? name.trim() : "";
+    const cleanCoupleName =
+      typeof weddingDetails?.coupleName === "string" ? weddingDetails.coupleName.trim() : "";
+    if (!cleanName && !cleanCoupleName) {
+      return res.status(400).json({ error: "Please enter your name or couple / studio name." });
+    }
+
+    const rawBudget = weddingDetails?.budget !== undefined ? Number(weddingDetails.budget) : 1500000;
+    const safeBudget = Number.isFinite(rawBudget) && rawBudget >= 0 ? rawBudget : 1500000;
 
     const existing = await store.findUserByEmail(cleanEmail);
     if (existing) {
@@ -188,12 +206,13 @@ app.post("/api/auth/register", authRateLimit, async (req, res) => {
 
     // Never allow public signup as admin
     const safeRole = role === "vendor" ? "vendor" : "couple";
+    const resolvedName = cleanName || cleanCoupleName;
     const details = {
-      coupleName: weddingDetails?.coupleName || name || "Royal Wedding Celebration",
-      date: weddingDetails?.date || "2027-02-14",
-      city: weddingDetails?.city || "Jaipur",
-      budget: Number(weddingDetails?.budget) || 1500000,
-      theme: weddingDetails?.theme || "Floral Pastel"
+      coupleName: cleanCoupleName || resolvedName,
+      date: typeof weddingDetails?.date === "string" && weddingDetails.date.trim() ? weddingDetails.date.trim() : "2027-02-14",
+      city: typeof weddingDetails?.city === "string" && weddingDetails.city.trim() ? weddingDetails.city.trim() : "Jaipur",
+      budget: safeBudget,
+      theme: typeof weddingDetails?.theme === "string" && weddingDetails.theme.trim() ? weddingDetails.theme.trim() : "Floral Pastel"
     };
 
     const now = new Date();
@@ -201,10 +220,10 @@ app.post("/api/auth/register", authRateLimit, async (req, res) => {
     const userAgent = req.headers["user-agent"] || "";
 
     const user = await store.createUser({
-      name: (name || details.coupleName || "Royal Couple").trim(),
+      name: resolvedName,
       email: cleanEmail,
       password: hashPassword(password),
-      phone: (phone || "").trim(),
+      phone: typeof phone === "string" ? phone.trim() : "",
       role: safeRole,
       weddingDetails: details,
       lastLoginAt: now,
@@ -223,20 +242,23 @@ app.post("/api/auth/register", authRateLimit, async (req, res) => {
       plan: serializePlan(plan)
     });
   } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(400).json({ error: "An account already exists with this email. Please Sign In." });
+    }
     res.status(500).json({ error: error.message });
   }
 });
 
 app.post("/api/auth/login", authRateLimit, async (req, res) => {
   try {
-    const { email, password, rememberMe = true } = req.body;
-    const cleanEmail = (email || "").trim().toLowerCase();
+    const { email, password, rememberMe = true } = req.body || {};
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
     if (!cleanEmail || !emailRegex.test(cleanEmail)) {
       return res.status(400).json({ error: "Please provide a valid email address." });
     }
-    if (!password || password.length < 6) {
-      return res.status(400).json({ error: "Password must be at least 6 characters." });
+    if (typeof password !== "string" || !password.trim() || password.length < 6) {
+      return res.status(400).json({ error: "Password is required and must be at least 6 characters." });
     }
 
     const now = new Date();
@@ -308,6 +330,7 @@ app.get("/api/plan", optionalUser, async (req, res) => {
 
 app.put("/api/plan", requireUser, async (req, res) => {
   try {
+    const body = req.body || {};
     const allowedFields = [
       "couple",
       "date",
@@ -326,7 +349,62 @@ app.put("/api/plan", requireUser, async (req, res) => {
     ];
     const update = {};
     for (const key of allowedFields) {
-      if (req.body[key] !== undefined) update[key] = req.body[key];
+      if (body[key] !== undefined) update[key] = body[key];
+    }
+
+    if (update.budget !== undefined) {
+      const b = Number(update.budget);
+      if (!Number.isFinite(b) || b < 0) {
+        return res.status(400).json({ error: "Budget must be a non-negative number." });
+      }
+      update.budget = b;
+    }
+
+    if (update.expenses !== undefined) {
+      if (!Array.isArray(update.expenses)) {
+        return res.status(400).json({ error: "Expenses must be an array." });
+      }
+      update.expenses = update.expenses
+        .filter((e) => e && typeof e.item === "string" && e.item.trim())
+        .map((e) => ({
+          ...e,
+          item: e.item.trim(),
+          amt: Math.max(0, Number(e.amt) || 0),
+          paid: Boolean(e.paid)
+        }));
+    }
+
+    if (update.guests !== undefined) {
+      if (!Array.isArray(update.guests)) {
+        return res.status(400).json({ error: "Guests must be an array." });
+      }
+      update.guests = update.guests
+        .filter((g) => g && typeof g.name === "string" && g.name.trim())
+        .map((g) => ({
+          ...g,
+          name: g.name.trim()
+        }));
+    }
+
+    if (update.events !== undefined) {
+      if (!Array.isArray(update.events)) {
+        return res.status(400).json({ error: "Events must be an array." });
+      }
+      update.events = update.events
+        .filter((ev) => ev && typeof ev.name === "string" && ev.name.trim())
+        .map((ev) => ({
+          ...ev,
+          name: ev.name.trim(),
+          tasks: Array.isArray(ev.tasks)
+            ? ev.tasks
+                .filter((t) => t && typeof t.t === "string" && t.t.trim())
+                .map((t) => ({ ...t, t: t.t.trim(), who: (t.who || "Couple").trim() || "Couple", done: Boolean(t.done) }))
+            : []
+        }));
+    }
+
+    if (update.saved !== undefined && !Array.isArray(update.saved)) {
+      return res.status(400).json({ error: "Saved vendors must be an array." });
     }
 
     const plan = await store.updatePlanForUser(req.user.userId, update);
@@ -465,19 +543,28 @@ app.delete("/api/admin/users/:id", requireAdmin, async (req, res) => {
 // --- ADMIN VENDOR CRUD ---
 app.post("/api/admin/vendors", requireAdmin, async (req, res) => {
   try {
+    const cleanName = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    if (!cleanName) {
+      return res.status(400).json({ error: "Vendor name is required." });
+    }
+    const rawRating = Number(req.body.rating);
+    const safeRating = Number.isFinite(rawRating) ? Math.min(5, Math.max(0, rawRating)) : 4.7;
+    const rawBase = Number(req.body.base);
+    const safeBase = Number.isFinite(rawBase) && rawBase >= 0 ? rawBase : 100000;
+
     const vendor = await store.createVendor({
-      name: req.body.name,
+      name: cleanName,
       cat: req.body.cat || "Venue",
-      city: req.body.city || "Jaipur",
-      rating: Number(req.body.rating) || 4.7,
-      base: Number(req.body.base) || 100000,
+      city: (req.body.city || "Jaipur").trim(),
+      rating: safeRating,
+      base: safeBase,
       themes: Array.isArray(req.body.themes) ? req.body.themes : ["Royal Heritage"],
       pk: Array.isArray(req.body.pk) ? req.body.pk : [],
       verified: req.body.verified !== undefined ? Boolean(req.body.verified) : true,
-      tagline: req.body.tagline || "",
-      exp: req.body.exp || "5+ yrs",
+      tagline: (req.body.tagline || "").trim(),
+      exp: (req.body.exp || "5+ yrs").trim(),
       verifiedPoints: Array.isArray(req.body.verifiedPoints) ? req.body.verifiedPoints : [],
-      image: req.body.image || ""
+      image: (req.body.image || "").trim()
     });
     res.status(201).json(vendor);
   } catch (error) {
@@ -501,8 +588,18 @@ app.put("/api/admin/vendors/:id", requireAdmin, async (req, res) => {
       "verifiedPoints",
       "image"
     ]);
-    if (patch.rating !== undefined) patch.rating = Number(patch.rating) || 4.7;
-    if (patch.base !== undefined) patch.base = Number(patch.base) || 0;
+    if (patch.name !== undefined) {
+      patch.name = String(patch.name).trim();
+      if (!patch.name) return res.status(400).json({ error: "Vendor name cannot be empty." });
+    }
+    if (patch.rating !== undefined) {
+      const r = Number(patch.rating);
+      patch.rating = Number.isFinite(r) ? Math.min(5, Math.max(0, r)) : 4.7;
+    }
+    if (patch.base !== undefined) {
+      const b = Number(patch.base);
+      patch.base = Number.isFinite(b) && b >= 0 ? b : 0;
+    }
     if (patch.verified !== undefined) patch.verified = Boolean(patch.verified);
 
     const vendor = await store.updateVendor(req.params.id, patch);
@@ -761,7 +858,7 @@ async function start() {
   });
 }
 
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
   start();
 }
 

@@ -3,7 +3,7 @@ import { useStore } from "../context/StoreContext";
 import Arch from "./Arch";
 import Icon from "./Icons";
 import Stars from "./Stars";
-import { inr } from "../utils/helpers";
+import { inr, toneForId } from "../utils/helpers";
 
 function VendorCard({ v, compare, toggleCompare }) {
   const { s, set } = useStore();
@@ -15,8 +15,8 @@ function VendorCard({ v, compare, toggleCompare }) {
         {v.image ? (
           <img src={v.image} alt={v.name} className="vendor-card-img" loading="lazy" />
         ) : (
-          <Arch tone={["plum", "teal", "rose", "gold"][v.id % 4]} className="thumb">
-            <span>{v.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
+          <Arch tone={toneForId(v.id)} className="thumb">
+            <span>{(v.name || "SV").split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
           </Arch>
         )}
         <span className="vendor-card-cat-badge">{v.cat}</span>

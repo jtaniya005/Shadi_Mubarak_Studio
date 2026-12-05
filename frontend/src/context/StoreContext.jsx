@@ -46,15 +46,21 @@ export function StoreProvider({ children }) {
 
   const [s, setS] = useState(() => {
     try {
+      const storedToken =
+        localStorage.getItem("subhvivah_token") || sessionStorage.getItem("subhvivah_token") || "";
       const raw = localStorage.getItem("subhvivah") || localStorage.getItem("subh_vivah");
-      if (!raw) return INIT;
+      if (!raw) return { ...INIT, currentUser: { isLoggedIn: false } };
       const parsed = JSON.parse(raw);
       if (!parsed.couple || parsed.couple.includes("Aarohi") || parsed.couple.includes("Kabir")) {
         parsed.couple = "Royal Wedding Celebration";
       }
+      // Never allow a cached localStorage state to appear logged in without an active auth token
+      if (!storedToken) {
+        parsed.currentUser = { isLoggedIn: false };
+      }
       return { ...INIT, ...parsed };
     } catch {
-      return INIT;
+      return { ...INIT, currentUser: { isLoggedIn: false } };
     }
   });
 

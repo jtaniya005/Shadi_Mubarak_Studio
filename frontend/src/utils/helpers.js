@@ -23,3 +23,13 @@ export const formatDate = (d, options = { day: "numeric", month: "short", year: 
 let counter = Date.now();
 export const newId = () => ++counter;
 export const COL = ["#6B2D5C", "#E8A33D", "#1F7A6D", "#D8466F", "#4B5BA6", "#9AA0A6"];
+
+const TONES = ["plum", "teal", "rose", "gold"];
+export const toneForId = (id) => {
+  const num = Number(id);
+  if (Number.isFinite(num)) return TONES[Math.abs(num) % TONES.length];
+  const str = String(id || "");
+  let hash = 0;
+  for (let i = 0; i < str.length; i += 1) hash = (hash * 31 + str.charCodeAt(i)) | 0;
+  return TONES[Math.abs(hash) % TONES.length];
+};

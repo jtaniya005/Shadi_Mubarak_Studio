@@ -33,6 +33,8 @@ function Home({ onOpenVip }) {
     const params = new URLSearchParams();
     if (cat && cat !== "All") params.set("cat", cat);
     if (city && city !== "All") params.set("city", city);
+    if (budgetTier) params.set("budget", String(budgetTier));
+    if (guests) params.set("guests", String(guests));
     const qs = params.toString();
     navigate(qs ? `/vendors?${qs}` : "/vendors");
   };
@@ -112,7 +114,7 @@ function Home({ onOpenVip }) {
           {/* Studio Quick-Access Ticker */}
           <div className="couple-wedding-bar">
             <div className="couple-info">
-              <b>{s.currentUser?.name || s.couple || "Private Wedding Studio"}</b>
+              <b>{s.couple || s.currentUser?.name || "Private Wedding Studio"}</b>
               <span>{s.city} Celebration · Live budget ledger &amp; ceremony milestones</span>
             </div>
             <div className="couple-bar-actions">

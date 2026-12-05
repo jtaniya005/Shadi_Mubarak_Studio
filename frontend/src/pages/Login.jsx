@@ -19,7 +19,12 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState(false);
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState(false);
+  const [confirmPasswordError, setConfirmPasswordError] = useState(false);
+  const [nameError, setNameError] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
   // Registration Fields (always clean defaults — never inherit a previous user's state)
@@ -32,6 +37,20 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setPassword("");
+    setConfirmPassword("");
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    setErrorMsg("");
+    setInfoMsg("");
+    setEmailError(false);
+    setPasswordError(false);
+    setConfirmPasswordError(false);
+    setNameError(false);
+  };
 
   const roleMeta = {
     couple: {
@@ -51,12 +70,27 @@ export default function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg("");
+    setInfoMsg("");
     setEmailError(false);
+    setPasswordError(false);
+    setConfirmPasswordError(false);
+    setNameError(false);
 
     const trimmedEmail = email.trim().toLowerCase();
+    const trimmedName = coupleName.trim();
 
     // Strict Email Validation Regex (bina valid email ke andar nahi ja sakta)
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+    if (mode === "register" && !trimmedName) {
+      setNameError(true);
+      setErrorMsg(
+        role === "couple"
+          ? "Please enter the couple or celebration name."
+          : "Please enter your vendor or studio business name."
+      );
+      return;
+    }
 
     if (!trimmedEmail) {
       setEmailError(true);
@@ -70,14 +104,34 @@ export default function Login() {
       return;
     }
 
-    if (!password) {
-      setErrorMsg("Please enter your password.");
+    if (!password || !password.trim()) {
+      setPasswordError(true);
+      setErrorMsg("Password is required (cannot be empty or spaces only).");
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMsg("Password must be at least 6 characters.");
+    if (password.trim().length < 6) {
+      setPasswordError(true);
+      setErrorMsg("Password must be at least 6 non-space characters.");
       return;
+    }
+
+    if (mode === "register") {
+      if (!confirmPassword) {
+        setConfirmPasswordError(true);
+        setErrorMsg("Please confirm your password.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setConfirmPasswordError(true);
+        setErrorMsg("Passwords do not match. Please re-enter the same password.");
+        return;
+      }
+      const parsedBudget = Number(budget);
+      if (role === "couple" && (!Number.isFinite(parsedBudget) || parsedBudget < 0)) {
+        setErrorMsg("Please enter a valid non-negative budget amount.");
+        return;
+      }
     }
 
     setLoading(true);
@@ -88,19 +142,16 @@ export default function Login() {
       const body =
         mode === "register"
           ? {
-              name:
-                role === "couple"
-                  ? coupleName.trim() || "Royal Wedding Celebration"
-                  : coupleName.trim() || "Vendor Partner",
+              name: trimmedName,
               email: trimmedEmail,
               password,
               role,
               rememberMe,
               weddingDetails: {
-                coupleName: coupleName.trim() || "Royal Wedding Celebration",
+                coupleName: trimmedName,
                 date: weddingDate,
                 city,
-                budget: Number(budget) || 1500000,
+                budget: Math.max(0, Number(budget) || 1500000),
                 theme
               }
             }
@@ -383,7 +434,7 @@ export default function Login() {
             >
               <button
                 type="button"
-                onClick={() => { setMode("signin"); setErrorMsg(""); }}
+                onClick={() => switchMode("signin")}
                 style={{
                   background: mode === "signin" ? "#FFFFFF" : "transparent",
                   border: "none",
@@ -401,7 +452,7 @@ export default function Login() {
               </button>
               <button
                 type="button"
-                onClick={() => { setMode("register"); setErrorMsg(""); }}
+                onClick={() => switchMode("register")}
                 style={{
                   background: mode === "register" ? "#FFFFFF" : "transparent",
                   border: "none",
@@ -437,86 +488,94 @@ export default function Login() {
             <p className="muted" style={{ fontSize: "0.9rem", margin: 0 }}>
               {mode === "register"
                 ? "Set up your wedding profile & preferences for personalized planning."
-                : "Select your account type to proceed to your studio."}
+                : "Sign in with your registered email and password."}
             </p>
           </div>
 
-          {/* ROLE SELECTOR (Couple, Vendor) */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, 1fr)",
-              background: "#F5ECE1",
-              padding: "4px",
-              borderRadius: "10px",
-              marginBottom: "16px"
-            }}
-          >
-            {[
-              { id: "couple", label: "Couple", icon: "ring" },
-              { id: "vendor", label: "Vendor", icon: "sparkles" }
-            ].map((t) => {
-              const active = role === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setRole(t.id)}
+          {/* ROLE SELECTOR (Only for Registration — Sign In detects role automatically) */}
+          {mode === "register" && (
+            <>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(2, 1fr)",
+                  background: "#F5ECE1",
+                  padding: "4px",
+                  borderRadius: "10px",
+                  marginBottom: "16px"
+                }}
+              >
+                {[
+                  { id: "couple", label: "Couple", icon: "ring" },
+                  { id: "vendor", label: "Vendor", icon: "sparkles" }
+                ].map((t) => {
+                  const active = role === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setRole(t.id);
+                        setErrorMsg("");
+                        setNameError(false);
+                      }}
+                      style={{
+                        background: active ? "#FFFFFF" : "transparent",
+                        border: "none",
+                        padding: "8px 4px",
+                        borderRadius: "8px",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "6px",
+                        fontSize: "0.82rem",
+                        fontWeight: active ? 700 : 600,
+                        color: active ? "var(--plum-deep)" : "var(--mut)",
+                        boxShadow: active ? "0 2px 6px rgba(42, 8, 38, 0.08)" : "none",
+                        transition: "all 0.2s ease"
+                      }}
+                    >
+                      <Icon name={t.icon} size={14} color={active ? "var(--gold-rich)" : "var(--mut)"} />
+                      <span>{t.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Portal Subtitle Banner */}
+              <div
+                style={{
+                  background: "rgba(76, 21, 68, 0.04)",
+                  border: "1px solid rgba(76, 21, 68, 0.08)",
+                  borderRadius: "8px",
+                  padding: "9px 12px",
+                  marginBottom: "20px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px"
+                }}
+              >
+                <div
                   style={{
-                    background: active ? "#FFFFFF" : "transparent",
-                    border: "none",
-                    padding: "8px 4px",
-                    borderRadius: "8px",
-                    cursor: "pointer",
+                    width: "24px",
+                    height: "24px",
+                    borderRadius: "6px",
+                    background: "var(--plum)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    gap: "6px",
-                    fontSize: "0.82rem",
-                    fontWeight: active ? 700 : 600,
-                    color: active ? "var(--plum-deep)" : "var(--mut)",
-                    boxShadow: active ? "0 2px 6px rgba(42, 8, 38, 0.08)" : "none",
-                    transition: "all 0.2s ease"
+                    flexShrink: 0
                   }}
                 >
-                  <Icon name={t.icon} size={14} color={active ? "var(--gold-rich)" : "var(--mut)"} />
-                  <span>{t.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Portal Subtitle Banner */}
-          <div
-            style={{
-              background: "rgba(76, 21, 68, 0.04)",
-              border: "1px solid rgba(76, 21, 68, 0.08)",
-              borderRadius: "8px",
-              padding: "9px 12px",
-              marginBottom: "20px",
-              display: "flex",
-              alignItems: "center",
-              gap: "10px"
-            }}
-          >
-            <div
-              style={{
-                width: "24px",
-                height: "24px",
-                borderRadius: "6px",
-                background: "var(--plum)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0
-              }}
-            >
-              <Icon name={roleMeta[role].icon} size={12} color="var(--gold-rich)" />
-            </div>
-            <span style={{ fontSize: "0.78rem", color: "var(--plum-deep)", lineHeight: 1.3 }}>
-              <b>{roleMeta[role].title}:</b> {roleMeta[role].desc}
-            </span>
-          </div>
+                  <Icon name={roleMeta[role].icon} size={12} color="var(--gold-rich)" />
+                </div>
+                <span style={{ fontSize: "0.78rem", color: "var(--plum-deep)", lineHeight: 1.3 }}>
+                  <b>{roleMeta[role].title}:</b> {roleMeta[role].desc}
+                </span>
+              </div>
+            </>
+          )}
 
           {/* Info / Error Messages */}
           {infoMsg && (
@@ -561,7 +620,7 @@ export default function Login() {
           )}
 
           {/* MAIN FORM */}
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          <form onSubmit={handleSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
             {/* If Registering as Vendor: Show Business / Brand Name Field */}
             {mode === "register" && role === "vendor" && (
               <div>
@@ -573,19 +632,22 @@ export default function Login() {
                   required
                   placeholder="e.g. Royal Palace Events"
                   value={coupleName}
-                  onChange={(e) => setCoupleName(e.target.value)}
+                  onChange={(e) => {
+                    setCoupleName(e.target.value);
+                    if (nameError) setNameError(false);
+                  }}
                   style={{
                     width: "100%",
                     padding: "10px 12px",
                     borderRadius: "8px",
-                    border: "1.5px solid #E5E0DA",
+                    border: nameError ? "2px solid #D93B5D" : "1.5px solid #E5E0DA",
                     fontSize: "0.88rem",
-                    background: "#FFFFFF",
+                    background: nameError ? "rgba(217, 59, 93, 0.03)" : "#FFFFFF",
                     outline: "none",
                     transition: "border 0.2s"
                   }}
-                  onFocus={(e) => (e.target.style.borderColor = "var(--plum)")}
-                  onBlur={(e) => (e.target.style.borderColor = "#E5E0DA")}
+                  onFocus={(e) => (e.target.style.borderColor = nameError ? "#D93B5D" : "var(--plum)")}
+                  onBlur={(e) => (e.target.style.borderColor = nameError ? "#D93B5D" : "#E5E0DA")}
                 />
               </div>
             )}
@@ -602,19 +664,22 @@ export default function Login() {
                     required
                     placeholder="e.g. Pooja & Rahul"
                     value={coupleName}
-                    onChange={(e) => setCoupleName(e.target.value)}
+                    onChange={(e) => {
+                      setCoupleName(e.target.value);
+                      if (nameError) setNameError(false);
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
                       borderRadius: "8px",
-                      border: "1.5px solid #E5E0DA",
+                      border: nameError ? "2px solid #D93B5D" : "1.5px solid #E5E0DA",
                       fontSize: "0.88rem",
-                      background: "#FFFFFF",
+                      background: nameError ? "rgba(217, 59, 93, 0.03)" : "#FFFFFF",
                       outline: "none",
                       transition: "border 0.2s"
                     }}
-                    onFocus={(e) => (e.target.style.borderColor = "var(--plum)")}
-                    onBlur={(e) => (e.target.style.borderColor = "#E5E0DA")}
+                    onFocus={(e) => (e.target.style.borderColor = nameError ? "#D93B5D" : "var(--plum)")}
+                    onBlur={(e) => (e.target.style.borderColor = nameError ? "#D93B5D" : "#E5E0DA")}
                   />
                 </div>
 
@@ -657,6 +722,7 @@ export default function Login() {
                       <option value="Udaipur">Udaipur (Lakeside Venues)</option>
                       <option value="Delhi">Delhi (Luxury Banquets)</option>
                       <option value="Goa">Goa (Beach Celebration)</option>
+                      <option value="Mumbai">Mumbai (Grand Luxury)</option>
                     </select>
                   </div>
                 </div>
@@ -668,6 +734,7 @@ export default function Login() {
                     </label>
                     <input
                       type="number"
+                      min="0"
                       step="50000"
                       value={budget}
                       onChange={(e) => setBudget(e.target.value)}
@@ -714,6 +781,7 @@ export default function Login() {
               <input
                 type="email"
                 required
+                autoComplete="email"
                 placeholder={roleMeta[role].placeholderEmail}
                 value={email}
                 onChange={(e) => {
@@ -739,7 +807,7 @@ export default function Login() {
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "5px" }}>
                 <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--plum-deep)" }}>
-                  Password
+                  Password {mode === "register" && <span style={{ fontWeight: 500, color: "var(--mut)" }}>(min 6 chars)</span>}
                 </label>
                 {mode === "signin" && (
                   <button
@@ -758,23 +826,29 @@ export default function Login() {
               </div>
               <div style={{ position: "relative" }}>
                 <input
+                  key={`pw-${mode}`}
                   type={showPassword ? "text" : "password"}
                   required
-                  placeholder="••••••••••••"
+                  minLength={6}
+                  autoComplete={mode === "register" ? "new-password" : "current-password"}
+                  placeholder={mode === "register" ? "Create a strong password (min 6 chars)" : "••••••••••••"}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (passwordError) setPasswordError(false);
+                  }}
                   style={{
                     width: "100%",
                     padding: "10px 40px 10px 14px",
                     borderRadius: "8px",
-                    border: "1.5px solid #E5E0DA",
+                    border: passwordError ? "2px solid #D93B5D" : "1.5px solid #E5E0DA",
                     fontSize: "0.9rem",
-                    background: "#FFFFFF",
+                    background: passwordError ? "rgba(217, 59, 93, 0.03)" : "#FFFFFF",
                     outline: "none",
                     transition: "border 0.2s"
                   }}
-                  onFocus={(e) => (e.target.style.borderColor = "var(--plum)")}
-                  onBlur={(e) => (e.target.style.borderColor = "#E5E0DA")}
+                  onFocus={(e) => (e.target.style.borderColor = passwordError ? "#D93B5D" : "var(--plum)")}
+                  onBlur={(e) => (e.target.style.borderColor = passwordError ? "#D93B5D" : "#E5E0DA")}
                 />
                 <button
                   type="button"
@@ -796,6 +870,59 @@ export default function Login() {
                 </button>
               </div>
             </div>
+
+            {/* Confirm Password Field (Registration Only) */}
+            {mode === "register" && (
+              <div>
+                <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, color: "var(--plum-deep)", marginBottom: "5px" }}>
+                  Confirm Password
+                </label>
+                <div style={{ position: "relative" }}>
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    placeholder="Re-enter your password"
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      if (confirmPasswordError) setConfirmPasswordError(false);
+                    }}
+                    style={{
+                      width: "100%",
+                      padding: "10px 40px 10px 14px",
+                      borderRadius: "8px",
+                      border: confirmPasswordError ? "2px solid #D93B5D" : "1.5px solid #E5E0DA",
+                      fontSize: "0.9rem",
+                      background: confirmPasswordError ? "rgba(217, 59, 93, 0.03)" : "#FFFFFF",
+                      outline: "none",
+                      transition: "border 0.2s"
+                    }}
+                    onFocus={(e) => (e.target.style.borderColor = confirmPasswordError ? "#D93B5D" : "var(--plum)")}
+                    onBlur={(e) => (e.target.style.borderColor = confirmPasswordError ? "#D93B5D" : "#E5E0DA")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    style={{
+                      position: "absolute",
+                      right: "12px",
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                      color: "var(--mut)",
+                      padding: "2px"
+                    }}
+                    title={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                  >
+                    <Icon name={showConfirmPassword ? "eyeOff" : "eye"} size={15} color="var(--mut)" />
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Remember Me Checkbox */}
             {mode === "signin" && (

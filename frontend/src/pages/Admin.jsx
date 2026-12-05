@@ -164,11 +164,16 @@ export default function Admin() {
     if (!token) return;
     setLoadingData(true);
     try {
+      const fetchJsonOk = async (url) => {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(`Failed to fetch ${url} (${r.status})`);
+        return r.json();
+      };
       const [ov, us, vs, ct] = await Promise.all([
         adminFetch("/api/admin/overview"),
         adminFetch("/api/admin/users"),
-        fetch(`${API_BASE}/api/vendors`).then((r) => r.json()),
-        fetch(`${API_BASE}/api/content`).then((r) => r.json())
+        fetchJsonOk(`${API_BASE}/api/vendors`),
+        fetchJsonOk(`${API_BASE}/api/content`)
       ]);
       setOverview(ov);
       setUsers(Array.isArray(us) ? us : []);
@@ -185,7 +190,7 @@ export default function Admin() {
     } finally {
       setLoadingData(false);
     }
-  }, [token, adminFetch]);
+  }, [token, adminFetch, showToast]);
 
   // Verify existing admin session token on mount
   useEffect(() => {
@@ -272,13 +277,28 @@ export default function Admin() {
 
   const handleSaveVendor = async (e) => {
     e.preventDefault();
+    const cleanName = vendorForm.name.trim();
+    if (!cleanName) {
+      showToast("Vendor name is required.", "error");
+      return;
+    }
+    const parsedRating = Number(vendorForm.rating);
+    if (!Number.isFinite(parsedRating) || parsedRating < 0 || parsedRating > 5) {
+      showToast("Rating must be between 0 and 5.", "error");
+      return;
+    }
+    const parsedBase = Number(vendorForm.base);
+    if (!Number.isFinite(parsedBase) || parsedBase < 0) {
+      showToast("Base price must be a non-negative number.", "error");
+      return;
+    }
     try {
       const payload = {
-        name: vendorForm.name.trim(),
+        name: cleanName,
         cat: vendorForm.cat,
-        city: vendorForm.city.trim(),
-        rating: Number(vendorForm.rating) || 4.7,
-        base: Number(vendorForm.base) || 0,
+        city: vendorForm.city.trim() || "Jaipur",
+        rating: parsedRating,
+        base: parsedBase,
         exp: vendorForm.exp.trim(),
         verified: Boolean(vendorForm.verified),
         tagline: vendorForm.tagline.trim(),

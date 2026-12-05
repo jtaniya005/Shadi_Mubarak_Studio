@@ -4,29 +4,47 @@ import { useStore } from "../context/StoreContext";
 import Card from "../components/Card";
 import Icon from "../components/Icons";
 import VendorCard from "../components/VendorCard";
-import { VENDORS, CATS } from "../data/mockData";
+import { VENDORS, CATS, CAT_PLAN } from "../data/mockData";
 import { inr } from "../utils/helpers";
 
 function Explorer() {
   const { s, vendors } = useStore();
   const allVendors = vendors || VENDORS;
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const paramCat = searchParams.get("cat");
   const paramCity = searchParams.get("city");
+  const paramShortlist = searchParams.get("shortlist") === "1";
+  const paramBudget = Number(searchParams.get("budget")) || 0;
+  const paramGuests = Number(searchParams.get("guests")) || 250;
+
   const [q, setQ] = useState("");
   const [cat, setCat] = useState(paramCat || "All");
   const [city, setCity] = useState(paramCity || "All");
   const [sort, setSort] = useState("rating");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [shortlistOnly, setShortlistOnly] = useState(paramShortlist);
+  const [budgetCap, setBudgetCap] = useState(paramBudget);
+  const [guestCount, setGuestCount] = useState(paramGuests);
   const [cmp, setCmp] = useState([]);
 
   useEffect(() => {
-    if (paramCat) setCat(paramCat);
+    setCat(paramCat || "All");
   }, [paramCat]);
 
   useEffect(() => {
-    if (paramCity) setCity(paramCity);
+    setCity(paramCity || "All");
   }, [paramCity]);
+
+  useEffect(() => {
+    setShortlistOnly(paramShortlist);
+  }, [paramShortlist]);
+
+  useEffect(() => {
+    setBudgetCap(paramBudget);
+    setGuestCount(paramGuests);
+  }, [paramBudget, paramGuests]);
+
+  const savedSet = useMemo(() => new Set((s.saved || []).map(String)), [s.saved]);
 
   const availableCities = useMemo(() => {
     const base = new Set(["Jaipur", "Udaipur", "Delhi", "Goa", "Mumbai"]);
@@ -36,17 +54,36 @@ function Explorer() {
 
   const list = useMemo(
     () =>
-      allVendors.filter(
-        (v) =>
-          (cat === "All" || v.cat === cat) &&
-          (city === "All" || v.city === city) &&
-          (!verifiedOnly || v.verified) &&
-          ((v.name || "").toLowerCase().includes(q.toLowerCase()) ||
-            (v.tagline || "").toLowerCase().includes(q.toLowerCase()) ||
-            (v.themes && v.themes.some((t) => (t || "").toLowerCase().includes(q.toLowerCase()))))
-      ).sort((a, b) => (sort === "rating" ? b.rating - a.rating : a.base - b.base)),
-    [allVendors, q, cat, city, sort, verifiedOnly]
+      allVendors.filter((v) => {
+        if (cat !== "All" && v.cat !== cat) return false;
+        if (city !== "All" && v.city !== city) return false;
+        if (verifiedOnly && !v.verified) return false;
+        if (shortlistOnly && !savedSet.has(String(v.id))) return false;
+        if (budgetCap > 0) {
+          const catShare = (CAT_PLAN[v.cat] ? CAT_PLAN[v.cat] / 100 : 0.35) * budgetCap;
+          const estCost = v.cat === "Catering" ? v.base * guestCount : v.base;
+          if (estCost > Math.max(catShare * 1.25, budgetCap * 0.45)) return false;
+        }
+        const query = q.trim().toLowerCase();
+        if (!query) return true;
+        return (
+          (v.name || "").toLowerCase().includes(query) ||
+          (v.tagline || "").toLowerCase().includes(query) ||
+          (v.themes && v.themes.some((t) => (t || "").toLowerCase().includes(query)))
+        );
+      }).sort((a, b) => (sort === "rating" ? b.rating - a.rating : a.base - b.base)),
+    [allVendors, q, cat, city, sort, verifiedOnly, shortlistOnly, savedSet, budgetCap, guestCount]
   );
+
+  const resetAllFilters = () => {
+    setQ("");
+    setCat("All");
+    setCity("All");
+    setVerifiedOnly(false);
+    setShortlistOnly(false);
+    setBudgetCap(0);
+    setSearchParams({});
+  };
 
   const toggle = (id) =>
     setCmp((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < 3 ? [...c, id] : c));
@@ -65,6 +102,14 @@ function Explorer() {
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+          <button
+            className={`btn ghost ${shortlistOnly ? "on" : ""}`}
+            onClick={() => setShortlistOnly(!shortlistOnly)}
+            style={{ borderRadius: "999px", display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            <Icon name="heart" size={14} color={shortlistOnly ? "var(--rose)" : "currentColor"} />
+            <span>{shortlistOnly ? `Shortlisted (${s.saved.length})` : `Shortlist (${s.saved.length})`}</span>
+          </button>
           <button
             className={`btn ghost ${verifiedOnly ? "on" : ""}`}
             onClick={() => setVerifiedOnly(!verifiedOnly)}
@@ -103,11 +148,24 @@ function Explorer() {
         <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
           Showing <b>{list.length}</b> vetted vendors · Tuned for your <b>{s.theme}</b> theme
         </p>
-        {verifiedOnly && (
-          <small style={{ color: "var(--teal)", fontWeight: 600 }}>
-            ✓ Verified audit includes physical location inspection & price locking
-          </small>
-        )}
+        <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+          {budgetCap > 0 && (
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => setBudgetCap(0)}
+              style={{ borderRadius: "999px", padding: "3px 10px", fontSize: "0.78rem" }}
+              title="Clear budget filter"
+            >
+              Budget: {inr(budgetCap)} · {guestCount} guests ×
+            </button>
+          )}
+          {verifiedOnly && (
+            <small style={{ color: "var(--teal)", fontWeight: 600 }}>
+              ✓ Verified audit includes physical location inspection &amp; price locking
+            </small>
+          )}
+        </div>
       </div>
 
       <div className="grid g4">
@@ -118,8 +176,8 @@ function Explorer() {
 
       {list.length === 0 && (
         <div className="empty">
-          <p>No vendors match the active search or filters.</p>
-          <button className="btn ghost" onClick={() => { setQ(""); setCat("All"); setCity("All"); setVerifiedOnly(false); }}>
+          <p>{shortlistOnly ? "You haven't shortlisted any vendors matching these filters yet." : "No vendors match the active search or filters."}</p>
+          <button className="btn ghost" onClick={resetAllFilters}>
             Reset Filters
           </button>
         </div>

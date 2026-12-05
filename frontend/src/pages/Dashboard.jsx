@@ -38,6 +38,7 @@ function Dashboard({ onOpenVip }) {
   const estCatering = Math.round(matchGuests * (matchCity === "Delhi" ? 1100 : 1400));
   const estDecor = Math.round(matchBudget * 0.18);
   const estPhoto = Math.round(matchBudget * 0.12);
+  const estTotal = estVenue + estCatering + estDecor + estPhoto;
 
   const applyMatcherToBudget = () => {
     set({
@@ -281,8 +282,13 @@ function Dashboard({ onOpenVip }) {
           <div className="matcher-result-text">
             <b>Recommended Allocation for {matchGuests} Guests in {matchCity}:</b>
             <p>
-              Venue: ~{inr(estVenue)} · Catering: ~{inr(estCatering)} · Decor: ~{inr(estDecor)} · Photo & Film: ~{inr(estPhoto)}
+              Venue: ~{inr(estVenue)} · Catering: ~{inr(estCatering)} · Decor: ~{inr(estDecor)} · Photo &amp; Film: ~{inr(estPhoto)}
             </p>
+            {estTotal > matchBudget && (
+              <small style={{ color: "var(--rose)", fontWeight: 600, display: "block", marginTop: "4px" }}>
+                Note: Core estimates ({inr(estTotal)}) exceed {inr(matchBudget)} for {matchGuests} guests — consider a higher budget tier or smaller guest count.
+              </small>
+            )}
           </div>
           <button className="btn" onClick={applyMatcherToBudget}>
             {matcherApplied ? "✓ Applied to Your Studio!" : "Apply Benchmark to My Budget"}
@@ -370,7 +376,7 @@ function Dashboard({ onOpenVip }) {
       <Card title="Ceremony Checklist & Next Rituals" className="mt">
         {s.events.map((e) =>
           e.tasks.map((t) => (
-            <label key={t.id} className="check">
+            <label key={`${e.id}-${t.id}`} className="check">
               <input
                 type="checkbox"
                 checked={t.done}

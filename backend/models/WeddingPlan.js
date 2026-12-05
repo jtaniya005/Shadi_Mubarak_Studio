@@ -39,7 +39,7 @@ const weddingPlanSchema = new mongoose.Schema(
     theme: { type: String, default: "Floral Pastel" },
     tradition: { type: String, default: "North Indian / Punjabi" },
     city: { type: String, default: "Jaipur" },
-    saved: [{ type: Number }],
+    saved: [{ type: mongoose.Schema.Types.Mixed }],
     views: { type: Map, of: Number, default: {} },
     quotes: [{ type: mongoose.Schema.Types.Mixed }],
     conciergeRequested: { type: Boolean, default: false },

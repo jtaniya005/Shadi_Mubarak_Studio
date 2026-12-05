@@ -16,6 +16,7 @@ function Planner() {
   const [g, setG] = useState("");
   const [gSide, setGSide] = useState("Bride");
   const [ex, setEx] = useState({ item: "", cat: "Venue", amt: "" });
+  const [expenseErr, setExpenseErr] = useState("");
   const [packFeedback, setPackFeedback] = useState("");
 
   const spent = s.expenses.reduce((a, e) => a + e.amt, 0);
@@ -150,9 +151,10 @@ function Planner() {
             className="inline"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!ev || !evd) return;
+              const cleanEv = ev.trim();
+              if (!cleanEv || !evd) return;
               set((o) => ({
-                events: [...o.events, { id: newId(), name: ev, date: evd, tasks: [] }]
+                events: [...o.events, { id: newId(), name: cleanEv, date: evd, tasks: [] }]
               }));
               setEv("");
               setEvd("");
@@ -272,7 +274,8 @@ function Planner() {
                       onSubmit={(x) => {
                         x.preventDefault();
                         const f = new FormData(x.target);
-                        const t = f.get("t");
+                        const t = String(f.get("t") || "").trim();
+                        const w = String(f.get("w") || "").trim();
                         if (!t) return;
                         set((o) => ({
                           events: o.events.map((y) =>
@@ -281,7 +284,7 @@ function Planner() {
                                   ...y,
                                   tasks: [
                                     ...y.tasks,
-                                    { id: newId(), t, who: f.get("w") || "Me", done: false }
+                                    { id: newId(), t, who: w || "Me", done: false }
                                   ]
                                 }
                               : y
@@ -443,8 +446,10 @@ function Planner() {
                 </label>
                 <input
                   type="number"
+                  min="0"
+                  step="50000"
                   value={s.budget}
-                  onChange={(e) => set({ budget: +e.target.value || 0 })}
+                  onChange={(e) => set({ budget: Math.max(0, Number(e.target.value) || 0) })}
                   style={{ width: "100%", maxWidth: "260px" }}
                 />
               </div>
@@ -455,11 +460,21 @@ function Planner() {
             className="inline mt"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!ex.item || !ex.amt) return;
+              setExpenseErr("");
+              const cleanItem = ex.item.trim();
+              const parsedAmt = Number(ex.amt);
+              if (!cleanItem) {
+                setExpenseErr("Please enter an expense description.");
+                return;
+              }
+              if (!Number.isFinite(parsedAmt) || parsedAmt <= 0) {
+                setExpenseErr("Expense amount must be greater than ₹0.");
+                return;
+              }
               set((o) => ({
                 expenses: [
                   ...o.expenses,
-                  { id: newId(), item: ex.item, cat: ex.cat, amt: +ex.amt, paid: false }
+                  { id: newId(), item: cleanItem, cat: ex.cat, amt: parsedAmt, paid: false }
                 ]
               }));
               setEx({ item: "", cat: "Venue", amt: "" });
@@ -468,7 +483,10 @@ function Planner() {
             <input
               placeholder="Expense description (e.g. Safa & Pagri booking)"
               value={ex.item}
-              onChange={(e) => setEx({ ...ex, item: e.target.value })}
+              onChange={(e) => {
+                setEx({ ...ex, item: e.target.value });
+                if (expenseErr) setExpenseErr("");
+              }}
               style={{ flex: 1, minWidth: "220px" }}
             />
             <select
@@ -482,13 +500,22 @@ function Planner() {
             </select>
             <input
               type="number"
+              min="1"
               placeholder="Amount ₹"
               value={ex.amt}
-              onChange={(e) => setEx({ ...ex, amt: e.target.value })}
+              onChange={(e) => {
+                setEx({ ...ex, amt: e.target.value });
+                if (expenseErr) setExpenseErr("");
+              }}
               style={{ width: "150px" }}
             />
             <button className="btn">Add Expense</button>
           </form>
+          {expenseErr && (
+            <p style={{ margin: "6px 0 0", fontSize: "0.82rem", fontWeight: 600, color: "var(--rose)" }}>
+              {expenseErr}
+            </p>
+          )}
 
           <Card title="Itemized Wedding Accounts & Advances" className="mt">
             {s.expenses.map((e) => (

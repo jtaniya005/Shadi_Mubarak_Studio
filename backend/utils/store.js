@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { fileURLToPath } from "url";
+import mongoose from "mongoose";
 import { isMongoConnected } from "../config/db.js";
 import { User } from "../models/User.js";
 import { Vendor } from "../models/Vendor.js";
@@ -93,7 +94,9 @@ export async function createVendor(payload) {
 
 export async function updateVendor(idParam, payload) {
   if (isMongoConnected()) {
-    const query = /^\d+$/.test(idParam) ? { vendorId: Number(idParam) } : { _id: idParam };
+    const isNumeric = /^\d+$/.test(idParam);
+    if (!isNumeric && !mongoose.Types.ObjectId.isValid(idParam)) return null;
+    const query = isNumeric ? { vendorId: Number(idParam) } : { _id: idParam };
     return Vendor.findOneAndUpdate(query, payload, { new: true, runValidators: true }).lean();
   }
 
@@ -109,7 +112,9 @@ export async function updateVendor(idParam, payload) {
 
 export async function deleteVendor(idParam) {
   if (isMongoConnected()) {
-    const query = /^\d+$/.test(idParam) ? { vendorId: Number(idParam) } : { _id: idParam };
+    const isNumeric = /^\d+$/.test(idParam);
+    if (!isNumeric && !mongoose.Types.ObjectId.isValid(idParam)) return null;
+    const query = isNumeric ? { vendorId: Number(idParam) } : { _id: idParam };
     return Vendor.findOneAndDelete(query).lean();
   }
 
@@ -172,6 +177,7 @@ export async function findUserByEmail(email) {
 
 export async function findUserById(id) {
   if (isMongoConnected()) {
+    if (!mongoose.Types.ObjectId.isValid(id)) return null;
     return User.findById(id).lean();
   }
   const db = readLocalDB();
@@ -201,6 +207,7 @@ export async function createUser(userDoc) {
 
 export async function updateUserById(id, patch) {
   if (isMongoConnected()) {
+    if (!mongoose.Types.ObjectId.isValid(id)) return null;
     return User.findByIdAndUpdate(id, { $set: patch }, { new: true }).lean();
   }
   const db = readLocalDB();
@@ -213,6 +220,7 @@ export async function updateUserById(id, patch) {
 
 export async function deleteUserById(id) {
   if (isMongoConnected()) {
+    if (!mongoose.Types.ObjectId.isValid(id)) return null;
     const deleted = await User.findByIdAndDelete(id).lean();
     if (deleted) await WeddingPlan.deleteMany({ userId: deleted._id });
     return deleted;

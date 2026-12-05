@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { HashRouter, Routes, Route, NavLink, Link, Navigate, useLocation } from "react-router-dom";
+import { HashRouter, Routes, Route, NavLink, Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { StoreProvider, useStore } from "./context/StoreContext";
 import Arch from "./components/Arch";
 import Icon from "./components/Icons";
@@ -24,9 +24,14 @@ const NAV_LINKS = [
 function SiteHeader({ onOpenVip }) {
   const { s, logout } = useStore();
   const location = useLocation();
+  const navigate = useNavigate();
   const isDashboardActive = location.pathname === "/dashboard" || location.pathname === "/studio";
 
-  const rawName = (s.currentUser?.name || "My Studio").split("&")[0].trim();
+  const activeName =
+    s.couple && s.couple !== "Royal Wedding Celebration"
+      ? s.couple
+      : s.currentUser?.name || "My Studio";
+  const rawName = activeName.split("&")[0].trim();
   const displayName = rawName.length > 14 ? `${rawName.split(" ")[0]}` : rawName;
   const userInitial = (displayName[0] || "S").toUpperCase();
 
@@ -66,7 +71,7 @@ function SiteHeader({ onOpenVip }) {
 
         {/* Right Action buttons */}
         <div className="header-actions">
-          <Link to="/vendors" className="header-shortlist-btn" title="View Shortlisted Vendors">
+          <Link to="/vendors?shortlist=1" className="header-shortlist-btn" title="View Shortlisted Vendors">
             <Icon name="heart" size={14} color="#FF6B8A" />
             <span>Shortlist</span>
             <span className="shortlist-count">{s.saved.length}</span>
@@ -82,19 +87,22 @@ function SiteHeader({ onOpenVip }) {
               <Link
                 to="/dashboard"
                 className="header-user-pill"
-                title={s.currentUser.name || "Logged in wedding studio"}
+                title={activeName || "Logged in wedding studio"}
               >
                 <span className="header-user-avatar">{userInitial}</span>
                 <span className="header-user-name">{displayName}</span>
               </Link>
-              <Link
-                to="/login"
-                onClick={() => logout()}
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  navigate("/login");
+                }}
                 className="header-signout-btn"
                 title="Sign out"
               >
                 Sign out
-              </Link>
+              </button>
             </div>
           ) : (
             <Link to="/login" className="header-signin-btn">

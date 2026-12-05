@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from "react";
 import { INIT, VENDORS, SHUBH_MUHURATS, REAL_STORIES, CATEGORY_CARDS, POPULAR_PACKAGES } from "../data/mockData";
 
-export const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
+export const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 
 const DEFAULT_SITE_CONTENT = {
   hero: {

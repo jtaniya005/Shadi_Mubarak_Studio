@@ -43,6 +43,14 @@ app.use(
 );
 app.use(express.json({ limit: "2mb" }));
 
+// Ensure MongoDB connection is attempted on serverless cold starts
+app.use(async (_req, _res, next) => {
+  if (!isMongoConnected() && process.env.MONGO_URI) {
+    await Promise.race([connectDB(), new Promise((resolve) => setTimeout(resolve, 4000))]);
+  }
+  next();
+});
+
 // Lightweight in-memory rate limiter for auth endpoints (25 req / 15 min per IP)
 const authRateMap = new Map();
 function authRateLimit(req, res, next) {
@@ -114,6 +122,14 @@ const serializePlan = (plan) => {
 // ============================================================
 // PUBLIC HEALTH & CONTENT ROUTES
 // ============================================================
+
+app.get("/", (_req, res) => {
+  res.json({
+    status: "online",
+    service: "SubhVivah Wedding Studio API",
+    health: "/api/health"
+  });
+});
 
 app.get("/api/health", (_req, res) => {
   res.json({
@@ -725,7 +741,7 @@ app.delete("/api/admin/content/packages/:id", requireAdmin, async (req, res) => 
   }
 });
 
-// Start Server without hanging indefinitely on slow/unreachable MongoDB DNS
+// Start Server locally (Vercel Serverless imports `app` directly without calling listen)
 async function start() {
   const dbInit = connectDB();
   await Promise.race([
@@ -738,4 +754,8 @@ async function start() {
   });
 }
 
-start();
+if (!process.env.VERCEL) {
+  start();
+}
+
+export default app;

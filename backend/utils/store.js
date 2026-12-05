@@ -10,7 +10,9 @@ import { PageContent } from "../models/PageContent.js";
 import { DEFAULT_VENDORS, DEFAULT_PAGE_CONTENT, createStarterPlan } from "../data/defaultContent.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const LOCAL_DB_PATH = path.join(__dirname, "..", "data", "local-db.json");
+const LOCAL_DB_PATH = process.env.VERCEL
+  ? "/tmp/subhvivah-local-db.json"
+  : path.join(__dirname, "..", "data", "local-db.json");
 
 function readLocalDB() {
   try {

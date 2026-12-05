@@ -148,56 +148,56 @@ export const DEFAULT_VENDORS = [
 export const DEFAULT_PAGE_CONTENT = {
   key: "main",
   hero: {
-    eyebrow: "INDIA'S PREMIER LUXURY WEDDING STUDIO",
-    titleLine1: "Orchestrate Your Sacred Union with",
-    titleHighlight: "Timeless Royal Elegance",
+    eyebrow: "Heritage Wedding Planning Studio",
+    titleLine1: "Where Sacred Indian Weddings",
+    titleHighlight: "Begin in Grandeur.",
     subtitle:
-      "Discover handpicked heritage palaces, master khansamas, bespoke mandap designers, and intelligent cultural ceremony planning — all curated in one serene studio.",
+      "Handpicked heritage palaces, vetted master caterers, Vedic Shubh Muhurats, and clear ceremony planning in one private studio.",
     image: "/images/hero/hero-palace.jpg"
   },
   studioSpotlight: {
     eyebrow: "COUPLE'S COMMAND CENTER",
     title: "The SubhVivah Wedding Studio",
     description:
-      "Leave the stress of chaotic notebooks behind. Our private studio puts your wedding countdown arch, cultural ceremony timelines (Roka, Haldi, Chooda, Sangeet, Saat Phere), visual table seating studio, and itemized budget donut in one serene place.",
+      "Leave scattered spreadsheets behind. Bring your live wedding countdown, cultural ceremony timelines (Roka, Haldi, Sangeet, Saat Phere), guest seating plan, and real-time budget tracker together in one calm workspace.",
     ctaText: "Enter Wedding Studio & Planner"
   },
   vipBanner: {
     title: "SubhVivah VIP Wedding Director Service",
     description:
-      "Require private haveli inspections, rare nakshatra pandit bookings, or bespoke menu curation? Our Senior Wedding Directors handle every negotiation and on-site protocol on your behalf.",
-    ctaText: "Request Private Consultation",
+      "Need private haveli inspections, Vedic pandit bookings, or bespoke banquet curation? Our Senior Wedding Directors handle every negotiation and on-site detail.",
+    ctaText: "Schedule Free 1-on-1 Consultation",
     phoneNumber: "+91 800-SUBH-VIVAH"
   },
   categories: [
     {
       cat: "Venue",
       title: "Palaces & Heritage Venues",
-      desc: "17th-century havelis, lake-view lawns, and royal ballrooms in Jaipur & Udaipur.",
-      price: "from ₹3.0 Lakhs",
+      desc: "17th-century havelis, lake-view lawns, and royal ballrooms across Jaipur & Udaipur.",
+      price: "from ₹3L",
       image: "/images/categories/cat-venues.jpg",
       icon: "palace"
     },
     {
       cat: "Catering",
       title: "Royal Khansamas & Catering",
-      desc: "Authentic Mewari, Awadhi, and modern farm-to-table culinary experiences.",
-      price: "from ₹900 / plate",
+      desc: "Authentic Mewari, Awadhi, and modern farm-to-table culinary banquets.",
+      price: "from ₹900/plate",
       image: "/images/categories/cat-catering.jpg",
       icon: "catering"
     },
     {
       cat: "Decor",
       title: "Bespoke Mandaps & Decor",
-      desc: "Celebrity floral designers, pastel lotus mandaps, and fairy-lit twilight canopies.",
-      price: "from ₹1.2 Lakhs",
+      desc: "Floral designers crafting pastel lotus mandaps and fairy-lit twilight canopies.",
+      price: "from ₹1.2L",
       image: "/images/categories/cat-decor.jpg",
       icon: "flower"
     },
     {
       cat: "Photography",
       title: "Cinema & Candid Photography",
-      desc: "Vogue-featured cinematographers, 4K aerial drone trailers, and Italian albums.",
+      desc: "Editorial cinematographers, 4K aerial wedding films, and handcrafted albums.",
       price: "from ₹80,000",
       image: "/images/categories/cat-photography.jpg",
       icon: "camera"
@@ -210,7 +210,7 @@ export const DEFAULT_PAGE_CONTENT = {
       city: "Jaipur",
       venue: "Rang Mahal Palace",
       theme: "Royal Heritage",
-      date: "November 2026",
+      date: "November 2025",
       guests: 380,
       spendTier: "₹38L",
       accent: "#7a1d36",
@@ -225,7 +225,7 @@ export const DEFAULT_PAGE_CONTENT = {
       city: "Udaipur",
       venue: "Lotus Greens",
       theme: "Floral Pastel",
-      date: "December 2026",
+      date: "February 2026",
       guests: 260,
       spendTier: "₹24L",
       accent: "#166050",
@@ -240,7 +240,7 @@ export const DEFAULT_PAGE_CONTENT = {
       city: "Delhi",
       venue: "Stone & Linen Pavilion",
       theme: "Minimal Modern",
-      date: "January 2027",
+      date: "March 2026",
       guests: 180,
       spendTier: "₹18L",
       accent: "#d49228",

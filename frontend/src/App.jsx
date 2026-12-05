@@ -126,20 +126,20 @@ function SiteFooter({ onOpenVip }) {
           <div className="logo" style={{ marginBottom: "12px", display: "flex", alignItems: "center", gap: "10px" }}>
             <Arch tone="gold" className="mini" />
             <div>
-              <span style={{ fontSize: "1.3rem", fontWeight: 700, color: "#fff", display: "block" }}>SubhVivah</span>
-              <span style={{ fontSize: "0.7rem", letterSpacing: "1.5px", textTransform: "uppercase", color: "var(--gold-rich)" }}>Wedding Planning Studio</span>
+              <span className="footer-brand-name">SubhVivah</span>
+              <span className="footer-brand-sub">WEDDING STUDIO</span>
             </div>
           </div>
-          <p className="muted" style={{ fontSize: "0.86rem", lineHeight: 1.6 }}>
-            India's premier wedding planning and vendor curation platform, uniting heritage palaces, verified caterers, cultural ceremony timelines, and personalized budget guidance.
+          <p className="footer-desc">
+            India&apos;s curated wedding planning and vendor sourcing studio, uniting heritage palaces, vetted caterers, cultural ceremony timelines, and transparent budget tracking.
           </p>
-          <div className="footer-rating-strip" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div className="footer-rating-strip" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
               <Icon name="star" size={14} color="var(--gold-rich)" />
-              <b>4.9/5 Rating</b>
+              <b>4.9/5 Couple Rating</b>
             </span>
             <span>·</span>
-            <span>10,000+ Dream Weddings Coordinated</span>
+            <span>Audited Heritage Partners</span>
           </div>
         </div>
 
@@ -155,20 +155,30 @@ function SiteFooter({ onOpenVip }) {
         </div>
 
         <div className="footer-col">
-          <h4>Royal Services</h4>
+          <h4>Curated Services</h4>
           <ul>
-            <li><Link to="/vendors">Heritage Palaces &amp; Venues</Link></li>
-            <li><Link to="/vendors">Master Caterers &amp; Menus</Link></li>
-            <li><button onClick={onOpenVip} style={{ background: "none", border: 0, padding: 0, color: "var(--gold)", cursor: "pointer", font: "inherit", fontSize: "0.88rem" }}>VIP Vivah Concierge</button></li>
-            <li><span className="muted" style={{ fontSize: "0.84rem" }}>Direct Line: {directLine}</span></li>
+            <li><Link to="/vendors?cat=Venue">Heritage Palaces &amp; Venues</Link></li>
+            <li><Link to="/vendors?cat=Catering">Master Caterers &amp; Menus</Link></li>
+            <li><Link to="/vendors?cat=Decor">Bespoke Mandaps &amp; Decor</Link></li>
+            <li><Link to="/vendors?cat=Photography">Cinema &amp; Photography</Link></li>
+            <li>
+              <button
+                type="button"
+                onClick={onOpenVip}
+                className="footer-vip-link"
+              >
+                VIP Vivah Concierge
+              </button>
+            </li>
+            <li><span className="footer-contact">Direct Line: {directLine}</span></li>
           </ul>
         </div>
       </div>
 
       <div className="footer-bottom">
-        <div>&copy; 2026-2027 SubhVivah Wedding Studio. All rights reserved.</div>
-        <div style={{ color: "var(--mut)", fontSize: "0.8rem" }}>
-          Transparent Pricing · Verified Credentials · Auspicious Vedic Muhurats
+        <div>&copy; 2026–2027 SubhVivah Wedding Studio. All rights reserved.</div>
+        <div className="footer-meta">
+          Transparent Pricing · Audited Credentials · Auspicious Vedic Muhurats
         </div>
       </div>
     </footer>

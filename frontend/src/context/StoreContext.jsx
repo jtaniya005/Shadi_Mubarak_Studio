@@ -5,24 +5,24 @@ export const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000"
 
 const DEFAULT_SITE_CONTENT = {
   hero: {
-    eyebrow: "India's Premier Royal Wedding Planning & Sourcing Studio",
+    eyebrow: "Heritage Wedding Planning Studio",
     titleLine1: "Where Sacred Indian Weddings",
     titleHighlight: "Begin in Grandeur.",
     subtitle:
-      "Curate your fairytale celebration with handpicked heritage palaces, verified master caterers, astrologically matched Vedic Shubh Muhurats, and stress-free ceremony timelines.",
+      "Handpicked heritage palaces, vetted master caterers, Vedic Shubh Muhurats, and clear ceremony planning in one private studio.",
     image: "/images/hero/hero-palace.jpg"
   },
   studioSpotlight: {
     eyebrow: "COUPLE'S COMMAND CENTER",
     title: "The SubhVivah Wedding Studio",
     description:
-      "Leave the stress of chaotic notebooks behind. Our private studio puts your wedding countdown arch, cultural ceremony timelines (Roka, Haldi, Chooda, Sangeet, Saat Phere), visual table seating studio, and itemized budget donut in one serene place.",
+      "Leave scattered spreadsheets behind. Bring your live wedding countdown, cultural ceremony timelines (Roka, Haldi, Sangeet, Saat Phere), guest seating plan, and real-time budget tracker together in one calm workspace.",
     ctaText: "Enter Wedding Studio & Planner"
   },
   vipBanner: {
     title: "SubhVivah VIP Wedding Director Service",
     description:
-      "Require private haveli inspections, rare nakshatra pandit bookings, or bespoke menu curation? Our Senior Wedding Directors handle every negotiation and on-site protocol on your behalf.",
+      "Need private haveli inspections, Vedic pandit bookings, or bespoke banquet curation? Our Senior Wedding Directors handle every negotiation and on-site detail.",
     ctaText: "Schedule Free 1-on-1 Consultation",
     phoneNumber: "+91 800-SUBH-VIVAH"
   },
@@ -134,7 +134,7 @@ export function StoreProvider({ children }) {
           headers: { Authorization: `Bearer ${authToken}` }
         });
         if (!res.ok) {
-          if (res.status === 401 && !cancelled) {
+          if ((res.status === 401 || res.status === 404) && !cancelled) {
             try {
               localStorage.removeItem("subhvivah_token");
               sessionStorage.removeItem("subhvivah_token");

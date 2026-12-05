@@ -5,9 +5,10 @@ import Icon from "./Icons";
 import Stars from "./Stars";
 import { inr, toneForId } from "../utils/helpers";
 
-function VendorCard({ v, compare, toggleCompare }) {
+function VendorCard({ v, compare, toggleCompare, compareDisabled = false, highlightTheme = false }) {
   const { s, set } = useStore();
   const saved = (s.saved || []).some((x) => String(x) === String(v.id));
+  const matchesTheme = highlightTheme && s.theme && (v.themes || []).includes(s.theme);
 
   return (
     <article className="vendor">
@@ -20,6 +21,12 @@ function VendorCard({ v, compare, toggleCompare }) {
           </Arch>
         )}
         <span className="vendor-card-cat-badge">{v.cat}</span>
+        {matchesTheme && (
+          <span className="vendor-theme-match-badge">
+            <Icon name="sparkles" size={10} color="var(--gold-soft)" />
+            <span>Theme Match</span>
+          </span>
+        )}
       </Link>
       <div className="vbody">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
@@ -33,25 +40,34 @@ function VendorCard({ v, compare, toggleCompare }) {
               Verified
             </span>
           ) : (
-            <small style={{ fontSize: "0.72rem", color: "#888" }}>{v.exp || "5+ yrs"}</small>
+            <small style={{ fontSize: "0.72rem", color: "var(--mut)" }}>{v.exp || "5+ yrs"}</small>
           )}
         </div>
 
-        <h4><Link to={`/vendors/${v.id}`}>{v.name}</Link></h4>
-        
+        <h4>
+          <Link to={`/vendors/${v.id}`}>{v.name}</Link>
+        </h4>
+
         {v.tagline && <p className="vendor-tagline">{v.tagline}</p>}
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "6px 0 10px" }}>
           <Stars r={v.rating} />
           <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--plum)" }}>
-            {v.cat === "Catering" ? `₹${v.base}/plate` : `from ${inr(v.base)}`}
+            {v.cat === "Catering" ? `₹${Number(v.base).toLocaleString("en-IN")}/plate` : `from ${inr(v.base)}`}
           </span>
         </div>
 
         <div className="row">
           <button
+            type="button"
             className={`btn ghost ${saved ? "on" : ""}`}
-            onClick={() => set((o) => ({ saved: saved ? o.saved.filter((x) => String(x) !== String(v.id)) : [...o.saved, v.id] }))}
+            onClick={() =>
+              set((o) => ({
+                saved: saved
+                  ? (o.saved || []).filter((x) => String(x) !== String(v.id))
+                  : [...(o.saved || []), v.id]
+              }))
+            }
             aria-pressed={saved}
             style={{ flex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}
           >
@@ -60,11 +76,20 @@ function VendorCard({ v, compare, toggleCompare }) {
           </button>
           {toggleCompare && (
             <button
+              type="button"
               className={`btn ghost ${compare ? "on" : ""}`}
+              disabled={!compare && compareDisabled}
               onClick={() => toggleCompare(v.id)}
               aria-pressed={compare}
-              title="Add to comparison table"
-              style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}
+              title={!compare && compareDisabled ? "Maximum 3 partners can be compared at once" : "Add to comparison table"}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 5,
+                opacity: !compare && compareDisabled ? 0.5 : 1,
+                cursor: !compare && compareDisabled ? "not-allowed" : "pointer"
+              }}
             >
               {compare && <Icon name="check" size={12} />}
               <span>{compare ? "Comparing" : "Compare"}</span>

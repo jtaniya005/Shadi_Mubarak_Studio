@@ -364,6 +364,10 @@ export default function Admin() {
   // --- STORY HANDLERS ---
   const handleSaveStory = async (e) => {
     e.preventDefault();
+    if (!storyForm.couple.trim() || !storyForm.quote.trim()) {
+      showToast("Couple name and quote are required.", "error");
+      return;
+    }
     try {
       const payload = {
         couple: storyForm.couple.trim(),
@@ -371,7 +375,7 @@ export default function Admin() {
         venue: storyForm.venue.trim(),
         theme: storyForm.theme.trim(),
         date: storyForm.date.trim(),
-        guests: Number(storyForm.guests) || 200,
+        guests: Math.max(1, Number(storyForm.guests) || 200),
         spendTier: storyForm.spendTier.trim(),
         accent: storyForm.accent,
         quote: storyForm.quote.trim(),
@@ -488,11 +492,16 @@ export default function Admin() {
 
   const handleSavePackage = async (e) => {
     e.preventDefault();
+    if (!packageForm.name.trim()) {
+      showToast("Package name is required.", "error");
+      return;
+    }
     try {
       const payload = {
         ...packageForm,
-        price: Number(packageForm.price) || 0,
-        selections: Number(packageForm.selections) || 1
+        name: packageForm.name.trim(),
+        price: Math.max(0, Number(packageForm.price) || 0),
+        selections: Math.max(1, Number(packageForm.selections) || 1)
       };
       if (editingPackageId !== null) {
         await adminFetch(`/api/admin/content/packages/${editingPackageId}`, {

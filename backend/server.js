@@ -267,14 +267,10 @@ app.post("/api/auth/login", authRateLimit, async (req, res) => {
 
     const user = await store.findUserByEmail(cleanEmail);
 
-    if (!user) {
+    if (!user || !verifyPassword(password, user.password)) {
       return res.status(401).json({
-        error: "No account found with this email. Please check for typos or switch to Create Account."
+        error: "Invalid email or password. Please check your credentials and try again."
       });
-    }
-
-    if (!verifyPassword(password, user.password)) {
-      return res.status(401).json({ error: "Incorrect password for this account. Please check your password." });
     }
 
     const patch = {

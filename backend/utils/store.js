@@ -18,7 +18,7 @@ function readLocalDB() {
       const parsed = JSON.parse(fs.readFileSync(LOCAL_DB_PATH, "utf8"));
       return {
         users: Array.isArray(parsed.users) ? parsed.users : [],
-        vendors: Array.isArray(parsed.vendors) && parsed.vendors.length ? parsed.vendors : structuredClone(DEFAULT_VENDORS),
+        vendors: Array.isArray(parsed.vendors) ? parsed.vendors : structuredClone(DEFAULT_VENDORS),
         plans: Array.isArray(parsed.plans) ? parsed.plans : [],
         content: parsed.content || structuredClone(DEFAULT_PAGE_CONTENT)
       };

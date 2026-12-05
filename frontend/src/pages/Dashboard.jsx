@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useStore } from "../context/StoreContext";
 import Card from "../components/Card";
 import Icon from "../components/Icons";
 import Progress from "../components/Progress";
 import { THEMES, VENDORS, SHUBH_MUHURATS } from "../data/mockData";
-import { inr, days } from "../utils/helpers";
+import { inr, days, formatDate } from "../utils/helpers";
 
 function Dashboard({ onOpenVip }) {
   const { s, set, vendors, siteContent } = useStore();
@@ -14,14 +14,24 @@ function Dashboard({ onOpenVip }) {
   const spent = s.expenses.reduce((a, e) => a + e.amt, 0);
   const all = s.events.flatMap((e) => e.tasks);
   const done = all.filter((t) => t.done).length;
-  const next = [...s.events].sort((a, b) => a.date.localeCompare(b.date))[0];
+  const next = [...s.events].sort((a, b) => (a.date || "").localeCompare(b.date || ""))[0];
 
   // Dream Wedding Matcher states
+  const BUDGET_TIERS = [1000000, 1500000, 2500000, 4500000];
+  const nearestTier = (b) =>
+    BUDGET_TIERS.reduce((best, cur) => (Math.abs(cur - (b || 1500000)) < Math.abs(best - (b || 1500000)) ? cur : best), 1500000);
+
   const [matchCity, setMatchCity] = useState(s.city || "Jaipur");
   const [matchVibe, setMatchVibe] = useState(s.theme || "Floral Pastel");
   const [matchGuests, setMatchGuests] = useState(250);
-  const [matchBudget, setMatchBudget] = useState(1500000);
+  const [matchBudget, setMatchBudget] = useState(() => nearestTier(s.budget));
   const [matcherApplied, setMatcherApplied] = useState(false);
+
+  useEffect(() => {
+    if (s.city) setMatchCity(s.city);
+    if (s.theme) setMatchVibe(s.theme);
+    if (s.budget) setMatchBudget(nearestTier(s.budget));
+  }, [s.city, s.theme, s.budget]);
 
   // Match calculations
   const estVenue = Math.round(matchBudget * 0.35);
@@ -57,6 +67,45 @@ function Dashboard({ onOpenVip }) {
           </Link>
         </div>
       </div>
+
+      {/* Vendor Partner Role Banner */}
+      {s.currentUser?.role === "vendor" && (
+        <div
+          style={{
+            background: "linear-gradient(135deg, rgba(76, 21, 68, 0.08), rgba(232, 171, 48, 0.14))",
+            border: "1px solid var(--line-gold)",
+            borderRadius: "14px",
+            padding: "16px 20px",
+            marginBottom: "18px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "12px"
+          }}
+        >
+          <div>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.8px", color: "var(--plum)" }}>
+              <Icon name="sparkles" size={13} color="var(--gold-rich)" />
+              <span>Vendor Partner Account</span>
+            </div>
+            <h3 style={{ margin: "4px 0 2px", color: "var(--plum-deep)", fontSize: "1.05rem" }}>
+              Welcome, {s.currentUser.name || "Partner Studio"}
+            </h3>
+            <p className="muted" style={{ margin: 0, fontSize: "0.84rem" }}>
+              Browse live listings across {allVendors.length} studio partners or track submitted client quotations ({s.quotes.length}). Contact our Vivah Director team to update verified listings &amp; rate cards.
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <Link to="/vendors" className="btn ghost" style={{ padding: "7px 14px", fontSize: "0.82rem" }}>
+              View Directory
+            </Link>
+            <button className="btn" onClick={onOpenVip} style={{ padding: "7px 14px", fontSize: "0.82rem" }}>
+              Partner Concierge
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Executive Command Header */}
       <div className="dashboard-exec-hero">
@@ -105,7 +154,7 @@ function Dashboard({ onOpenVip }) {
               <span>Ceremony Date</span>
             </span>
             <div className="exec-kpi-val" style={{ fontSize: "1.05rem" }}>
-              {new Date(s.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+              {formatDate(s.date)}
             </div>
             <div className="exec-kpi-sub">
               <span style={{ color: "var(--gold)", fontWeight: 700 }}>{days(s.date)} days away</span>
@@ -262,7 +311,7 @@ function Dashboard({ onOpenVip }) {
               <div key={m.id} className={`muhurat-card ${isCurrent ? "active-date" : ""}`}>
                 <span className="muhurat-badge">{m.season}</span>
                 <div className="muhurat-date">
-                  {new Date(m.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  {formatDate(m.date)}
                 </div>
                 <div className="muhurat-nakshatra" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
                   <Icon name="sparkles" size={12} color="var(--gold)" />
@@ -303,7 +352,7 @@ function Dashboard({ onOpenVip }) {
           </div>
           <Progress v={all.length ? (done / all.length) * 100 : 0} />
           <p className="muted" style={{ margin: "6px 0 0" }}>
-            Next: {next ? `${next.name}, ${new Date(next.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : "add a ceremony"}
+            Next: {next ? `${next.name}, ${formatDate(next.date, { day: "numeric", month: "short" })}` : "add a ceremony"}
           </p>
         </Card>
 
@@ -312,7 +361,7 @@ function Dashboard({ onOpenVip }) {
             {s.saved.length} <small>shortlisted</small>
           </div>
           <p className="muted" style={{ margin: "6px 0 0" }}>
-            {s.saved.map((id) => allVendors.find((v) => v.id === id)?.name).filter(Boolean).join(", ") || "Nothing shortlisted yet"}
+            {s.saved.map((id) => allVendors.find((v) => String(v.id) === String(id))?.name).filter(Boolean).join(", ") || "Nothing shortlisted yet"}
           </p>
         </Card>
       </div>

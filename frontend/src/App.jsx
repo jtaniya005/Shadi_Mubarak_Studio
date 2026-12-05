@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { HashRouter, Routes, Route, NavLink, Link, useLocation } from "react-router-dom";
+import { HashRouter, Routes, Route, NavLink, Link, Navigate, useLocation } from "react-router-dom";
 import { StoreProvider, useStore } from "./context/StoreContext";
 import Arch from "./components/Arch";
 import Icon from "./components/Icons";
@@ -208,6 +208,7 @@ function ShellInner() {
           <Route path="/planner" element={<Planner />} />
           <Route path="/insights" element={<Insights />} />
           <Route path="/login" element={<Login />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
 

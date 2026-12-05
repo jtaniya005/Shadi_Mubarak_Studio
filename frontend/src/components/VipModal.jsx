@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useStore } from "../context/StoreContext";
 import Icon from "./Icons";
 
@@ -38,11 +38,23 @@ export default function VipModal({ isOpen, onClose }) {
   );
   const [city, setCity] = useState(s.city || "Jaipur");
   const [budgetTier, setBudgetTier] = useState("₹25 - ₹40 Lakhs (Balanced Royal)");
-  const [guests, setGuests] = useState("250 Guests (Classic)");
+  const [guests, setGuests] = useState("250 Guests (Classic Royal)");
   const [phone, setPhone] = useState("");
   const [contactMode, setContactMode] = useState("WhatsApp");
   const [copiedCode, setCopiedCode] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  // Sync latest couple name & city whenever modal opens so edits made on Dashboard reflect here
+  useEffect(() => {
+    if (!isOpen) return;
+    if (s.couple && !s.couple.includes("Aarohi") && s.couple !== "Royal Wedding Celebration") {
+      setCoupleName(s.couple);
+    }
+    if (s.city) {
+      setCity(s.city === "Delhi" ? "Delhi NCR" : s.city);
+    }
+    setSubmitted(Boolean(s.conciergeRequested));
+  }, [isOpen, s.couple, s.city, s.conciergeRequested]);
 
   if (!isOpen) return null;
 
@@ -171,16 +183,23 @@ export default function VipModal({ isOpen, onClose }) {
 
             {/* Direct WhatsApp Action Button */}
             <div className="vip-action-ribbon">
-              <a
-                href={`https://wa.me/919820048291?text=${encodeURIComponent(
-                  `Namaste Gayatri ji! Inquiring about wedding planning for ${s.conciergeDetails.coupleName || "our wedding"} in ${s.conciergeDetails.city}. Ref: ${s.conciergeDetails.refCode}`
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                className="vip-whatsapp-action-btn"
-              >
-                <span>💬 Chat Directly with Vivah Director on WhatsApp</span>
-              </a>
+              {(() => {
+                const dir = s.conciergeDetails.director || VIP_DIRECTORS[0];
+                const waDigits = (dir.phone || "+91 98200 48291").replace(/\D/g, "");
+                const dirFirstName = (dir.name || "Director").split(" ")[0];
+                return (
+                  <a
+                    href={`https://wa.me/${waDigits}?text=${encodeURIComponent(
+                      `Namaste ${dirFirstName} ji! Inquiring about wedding planning for ${s.conciergeDetails.coupleName || "our wedding"} in ${s.conciergeDetails.city}. Ref: ${s.conciergeDetails.refCode}`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="vip-whatsapp-action-btn"
+                  >
+                    <span>💬 Chat Directly with {dir.name} on WhatsApp</span>
+                  </a>
+                );
+              })()}
             </div>
 
             <div className="vip-guarantee-note">

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useStore } from "../context/StoreContext";
 import Arch from "../components/Arch";
@@ -15,16 +15,21 @@ function Profile() {
   const [pk, setPk] = useState(0);
   const [note, setNote] = useState("");
   const [ok, setOk] = useState(false);
+  const lastTrackedIdRef = useRef(null);
 
   useEffect(() => {
     setPk(0);
     setOk(false);
-    if (v) {
+  }, [id]);
+
+  useEffect(() => {
+    if (v && lastTrackedIdRef.current !== String(v.id)) {
+      lastTrackedIdRef.current = String(v.id);
       set((o) => ({
         views: { ...o.views, [v.cat]: (o.views[v.cat] || 0) + 1 }
       }));
     }
-  }, [id]); // eslint-disable-line
+  }, [v?.id, v?.cat]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!v) {
     return (
@@ -41,7 +46,7 @@ function Profile() {
       ? v.pk
       : [["Custom Package", v.base || 100000, "Bespoke wedding service tailored to your celebration"]];
   const activePkg = packages[pk] || packages[0];
-  const isSaved = s.saved.includes(v.id);
+  const isSaved = (s.saved || []).some((x) => String(x) === String(v.id));
 
   const submit = (e) => {
     e.preventDefault();
@@ -110,7 +115,7 @@ function Profile() {
 
             <button
               className={`btn ghost ${isSaved ? "on" : ""}`}
-              onClick={() => set((o) => ({ saved: isSaved ? o.saved.filter((x) => x !== v.id) : [...o.saved, v.id] }))}
+              onClick={() => set((o) => ({ saved: isSaved ? o.saved.filter((x) => String(x) !== String(v.id)) : [...o.saved, v.id] }))}
               aria-pressed={isSaved}
               style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
             >

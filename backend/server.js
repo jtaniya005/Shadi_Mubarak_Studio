@@ -22,10 +22,58 @@ dotenv.config(); // fallback to root .env
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+const allowedOrigins = new Set(
+  [process.env.CLIENT_URL]
+    .filter(Boolean)
+    .flatMap((v) => v.split(",").map((s) => s.trim().replace(/\/+$/, "")))
+);
+const isLocalDevOrigin = (origin) => /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, "");
+      if (isLocalDevOrigin(normalized) || allowedOrigins.has(normalized)) {
+        return callback(null, true);
+      }
+      return callback(new Error("CORS policy: Origin not allowed."));
+    }
+  })
+);
 app.use(express.json({ limit: "2mb" }));
 
+// Lightweight in-memory rate limiter for auth endpoints (25 req / 15 min per IP)
+const authRateMap = new Map();
+function authRateLimit(req, res, next) {
+  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
+  const key = `${req.path}:${ip}`;
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const maxAttempts = 25;
+  const entry = authRateMap.get(key);
+  if (!entry || now > entry.resetAt) {
+    authRateMap.set(key, { count: 1, resetAt: now + windowMs });
+    return next();
+  }
+  entry.count += 1;
+  if (entry.count > maxAttempts) {
+    const retryMin = Math.max(1, Math.ceil((entry.resetAt - now) / 60000));
+    return res.status(429).json({ error: `Too many authentication attempts. Please try again in ${retryMin} minute(s).` });
+  }
+  return next();
+}
+
 const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+const pickFields = (source, allowed) => {
+  const out = {};
+  if (!source || typeof source !== "object") return out;
+  for (const key of allowed) {
+    if (source[key] !== undefined) out[key] = source[key];
+  }
+  return out;
+};
 
 const sanitizeUser = (u) => ({
   id: u._id,
@@ -98,9 +146,9 @@ app.get("/api/content", async (_req, res) => {
 // USER AUTH & PER-USER DATABASE PERSISTENCE ROUTES
 // ============================================================
 
-app.post("/api/auth/register", async (req, res) => {
+app.post("/api/auth/register", authRateLimit, async (req, res) => {
   try {
-    const { name, email, password, phone, role, weddingDetails } = req.body;
+    const { name, email, password, phone, role, weddingDetails, rememberMe = true } = req.body;
     const cleanEmail = (email || "").trim().toLowerCase();
 
     if (!cleanEmail || !emailRegex.test(cleanEmail)) {
@@ -142,7 +190,8 @@ app.post("/api/auth/register", async (req, res) => {
     });
 
     const plan = await store.getOrCreatePlanForUser(user._id, details);
-    const token = signToken({ userId: String(user._id), email: user.email, role: user.role });
+    const tokenTtl = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
+    const token = signToken({ userId: String(user._id), email: user.email, role: user.role }, tokenTtl);
 
     res.status(201).json({
       message: "Registration successful",
@@ -155,9 +204,9 @@ app.post("/api/auth/register", async (req, res) => {
   }
 });
 
-app.post("/api/auth/login", async (req, res) => {
+app.post("/api/auth/login", authRateLimit, async (req, res) => {
   try {
-    const { email, password, name, role, weddingDetails } = req.body;
+    const { email, password, rememberMe = true } = req.body;
     const cleanEmail = (email || "").trim().toLowerCase();
 
     if (!cleanEmail || !emailRegex.test(cleanEmail)) {
@@ -171,46 +220,11 @@ app.post("/api/auth/login", async (req, res) => {
     const ip = req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "";
     const userAgent = req.headers["user-agent"] || "";
 
-    let user = await store.findUserByEmail(cleanEmail);
+    const user = await store.findUserByEmail(cleanEmail);
 
-    // If this email is signing in for the first time, auto-create their workspace in DB
     if (!user) {
-      const safeRole = role === "vendor" ? "vendor" : "couple";
-      const emailPrefix = cleanEmail.split("@")[0].replace(/[._-]+/g, " ").trim();
-      const friendlyName =
-        (name && name.trim()) ||
-        (emailPrefix
-          ? emailPrefix.replace(/\b\w/g, (c) => c.toUpperCase())
-          : "Royal Couple");
-
-      const details = {
-        coupleName: weddingDetails?.coupleName || friendlyName || "Royal Wedding Celebration",
-        date: weddingDetails?.date || "2027-02-14",
-        city: weddingDetails?.city || "Jaipur",
-        budget: Number(weddingDetails?.budget) || 1500000,
-        theme: weddingDetails?.theme || "Floral Pastel"
-      };
-
-      user = await store.createUser({
-        name: friendlyName,
-        email: cleanEmail,
-        password: hashPassword(password),
-        phone: "",
-        role: safeRole,
-        weddingDetails: details,
-        lastLoginAt: now,
-        loginCount: 1,
-        loginHistory: [{ loggedInAt: now, ip: String(ip), userAgent: String(userAgent).slice(0, 200) }]
-      });
-
-      const plan = await store.getOrCreatePlanForUser(user._id, details);
-      const token = signToken({ userId: String(user._id), email: user.email, role: user.role });
-
-      return res.json({
-        message: "Login successful",
-        token,
-        user: sanitizeUser(user),
-        plan: serializePlan(plan)
+      return res.status(401).json({
+        error: "No account found with this email. Please check for typos or switch to Create Account."
       });
     }
 
@@ -232,7 +246,8 @@ app.post("/api/auth/login", async (req, res) => {
 
     const updatedUser = await store.updateUserById(user._id, patch);
     const plan = await store.getOrCreatePlanForUser(user._id, updatedUser.weddingDetails);
-    const token = signToken({ userId: String(user._id), email: user.email, role: user.role });
+    const tokenTtl = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
+    const token = signToken({ userId: String(user._id), email: user.email, role: user.role }, tokenTtl);
 
     res.json({
       message: "Login successful",
@@ -302,7 +317,7 @@ app.put("/api/plan", requireUser, async (req, res) => {
 // HIDDEN ADMIN PANEL ROUTES (Single Fixed ID & Password)
 // ============================================================
 
-app.post("/api/admin/login", (req, res) => {
+app.post("/api/admin/login", authRateLimit, (req, res) => {
   const { email, password } = req.body || {};
   const expectedEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
   const expectedPassword = process.env.ADMIN_PASSWORD || "";
@@ -449,7 +464,25 @@ app.post("/api/admin/vendors", requireAdmin, async (req, res) => {
 
 app.put("/api/admin/vendors/:id", requireAdmin, async (req, res) => {
   try {
-    const vendor = await store.updateVendor(req.params.id, req.body);
+    const patch = pickFields(req.body, [
+      "name",
+      "cat",
+      "city",
+      "rating",
+      "base",
+      "themes",
+      "pk",
+      "verified",
+      "tagline",
+      "exp",
+      "verifiedPoints",
+      "image"
+    ]);
+    if (patch.rating !== undefined) patch.rating = Number(patch.rating) || 4.7;
+    if (patch.base !== undefined) patch.base = Number(patch.base) || 0;
+    if (patch.verified !== undefined) patch.verified = Boolean(patch.verified);
+
+    const vendor = await store.updateVendor(req.params.id, patch);
     if (!vendor) return res.status(404).json({ error: "Vendor not found." });
     res.json(vendor);
   } catch (error) {
@@ -471,10 +504,29 @@ app.delete("/api/admin/vendors/:id", requireAdmin, async (req, res) => {
 app.put("/api/admin/content/site", requireAdmin, async (req, res) => {
   try {
     const content = await store.savePageContent((c) => {
-      if (req.body.hero) c.hero = { ...(c.hero || {}), ...req.body.hero };
-      if (req.body.studioSpotlight) c.studioSpotlight = { ...(c.studioSpotlight || {}), ...req.body.studioSpotlight };
-      if (req.body.vipBanner) c.vipBanner = { ...(c.vipBanner || {}), ...req.body.vipBanner };
-      if (Array.isArray(req.body.categories)) c.categories = req.body.categories;
+      if (req.body.hero) {
+        c.hero = {
+          ...(c.hero || {}),
+          ...pickFields(req.body.hero, ["eyebrow", "titleLine1", "titleHighlight", "subtitle", "image"])
+        };
+      }
+      if (req.body.studioSpotlight) {
+        c.studioSpotlight = {
+          ...(c.studioSpotlight || {}),
+          ...pickFields(req.body.studioSpotlight, ["eyebrow", "title", "description", "ctaText"])
+        };
+      }
+      if (req.body.vipBanner) {
+        c.vipBanner = {
+          ...(c.vipBanner || {}),
+          ...pickFields(req.body.vipBanner, ["title", "description", "ctaText", "phoneNumber"])
+        };
+      }
+      if (Array.isArray(req.body.categories)) {
+        c.categories = req.body.categories.map((cat) =>
+          pickFields(cat, ["cat", "title", "desc", "price", "image", "icon"])
+        );
+      }
     });
     res.json(content);
   } catch (error) {
@@ -513,9 +565,24 @@ app.post("/api/admin/content/stories", requireAdmin, async (req, res) => {
 app.put("/api/admin/content/stories/:id", requireAdmin, async (req, res) => {
   try {
     const targetId = String(req.params.id);
+    const patch = pickFields(req.body, [
+      "couple",
+      "city",
+      "venue",
+      "theme",
+      "date",
+      "guests",
+      "spendTier",
+      "accent",
+      "quote",
+      "ceremonies",
+      "vendorsUsed",
+      "image"
+    ]);
+    if (patch.guests !== undefined) patch.guests = Number(patch.guests) || 200;
     const content = await store.savePageContent((c) => {
       c.stories = (c.stories || []).map((st) =>
-        String(st.id) === targetId ? { ...st, ...req.body, id: st.id } : st
+        String(st.id) === targetId ? { ...st, ...patch, id: st.id } : st
       );
     });
     res.json(content.stories);
@@ -562,9 +629,19 @@ app.post("/api/admin/content/muhurats", requireAdmin, async (req, res) => {
 app.put("/api/admin/content/muhurats/:id", requireAdmin, async (req, res) => {
   try {
     const targetId = String(req.params.id);
+    const patch = pickFields(req.body, [
+      "date",
+      "day",
+      "nakshatra",
+      "tithi",
+      "muhuratTime",
+      "season",
+      "tag",
+      "highlight"
+    ]);
     const content = await store.savePageContent((c) => {
       c.muhurats = (c.muhurats || []).map((m) =>
-        String(m.id) === targetId ? { ...m, ...req.body, id: m.id } : m
+        String(m.id) === targetId ? { ...m, ...patch, id: m.id } : m
       );
     });
     res.json(content.muhurats);
@@ -613,9 +690,21 @@ app.post("/api/admin/content/packages", requireAdmin, async (req, res) => {
 app.put("/api/admin/content/packages/:id", requireAdmin, async (req, res) => {
   try {
     const targetId = String(req.params.id);
+    const patch = pickFields(req.body, [
+      "name",
+      "category",
+      "vendor",
+      "price",
+      "priceFormatted",
+      "selections",
+      "tag",
+      "desc"
+    ]);
+    if (patch.price !== undefined) patch.price = Number(patch.price) || 0;
+    if (patch.selections !== undefined) patch.selections = Number(patch.selections) || 1;
     const content = await store.savePageContent((c) => {
       c.popularPackages = (c.popularPackages || []).map((p) =>
-        String(p.id) === targetId ? { ...p, ...req.body, id: p.id } : p
+        String(p.id) === targetId ? { ...p, ...patch, id: p.id } : p
       );
     });
     res.json(content.popularPackages);
@@ -636,9 +725,14 @@ app.delete("/api/admin/content/packages/:id", requireAdmin, async (req, res) => 
   }
 });
 
-// Start Server after DB init
+// Start Server without hanging indefinitely on slow/unreachable MongoDB DNS
 async function start() {
-  await connectDB();
+  const dbInit = connectDB();
+  await Promise.race([
+    dbInit,
+    new Promise((resolve) => setTimeout(resolve, 3500))
+  ]);
+
   app.listen(PORT, () => {
     console.log(`🚀 SubhVivah Server running on http://localhost:${PORT} [${isMongoConnected() ? "MongoDB Atlas" : "Local JSON DB"}]`);
   });

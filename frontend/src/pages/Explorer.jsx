@@ -12,9 +12,10 @@ function Explorer() {
   const allVendors = vendors || VENDORS;
   const [searchParams] = useSearchParams();
   const paramCat = searchParams.get("cat");
+  const paramCity = searchParams.get("city");
   const [q, setQ] = useState("");
   const [cat, setCat] = useState(paramCat || "All");
-  const [city, setCity] = useState("All");
+  const [city, setCity] = useState(paramCity || "All");
   const [sort, setSort] = useState("rating");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [cmp, setCmp] = useState([]);
@@ -22,6 +23,10 @@ function Explorer() {
   useEffect(() => {
     if (paramCat) setCat(paramCat);
   }, [paramCat]);
+
+  useEffect(() => {
+    if (paramCity) setCity(paramCity);
+  }, [paramCity]);
 
   const availableCities = useMemo(() => {
     const base = new Set(["Jaipur", "Udaipur", "Delhi", "Goa", "Mumbai"]);
@@ -36,9 +41,9 @@ function Explorer() {
           (cat === "All" || v.cat === cat) &&
           (city === "All" || v.city === city) &&
           (!verifiedOnly || v.verified) &&
-          (v.name.toLowerCase().includes(q.toLowerCase()) ||
-            v.tagline?.toLowerCase().includes(q.toLowerCase()) ||
-            (v.themes && v.themes.some((t) => t.toLowerCase().includes(q.toLowerCase()))))
+          ((v.name || "").toLowerCase().includes(q.toLowerCase()) ||
+            (v.tagline || "").toLowerCase().includes(q.toLowerCase()) ||
+            (v.themes && v.themes.some((t) => (t || "").toLowerCase().includes(q.toLowerCase()))))
       ).sort((a, b) => (sort === "rating" ? b.rating - a.rating : a.base - b.base)),
     [allVendors, q, cat, city, sort, verifiedOnly]
   );

@@ -5,7 +5,7 @@ import Icon from "../components/Icons";
 import Progress from "../components/Progress";
 import Donut from "../components/Donut";
 import { VENDORS, CAT_PLAN, TRADITIONS } from "../data/mockData";
-import { inr, newId } from "../utils/helpers";
+import { inr, newId, formatDate } from "../utils/helpers";
 
 function Planner() {
   const { s, set, vendors } = useStore();
@@ -32,14 +32,25 @@ function Planner() {
     ["quotes", `Vendor Quotes (${s.quotes.length})`]
   ];
 
-  // Load a full cultural tradition ritual pack
+  // Load a full cultural tradition ritual pack (skips ceremonies already present)
   const loadTraditionPack = (traditionName) => {
     const pack = TRADITIONS[traditionName];
     if (!pack) return;
 
-    const baseWeddingDate = new Date(s.date || "2027-02-14");
+    const parsedDate = new Date(s.date || "2027-02-14");
+    const baseWeddingDate = Number.isNaN(parsedDate.getTime()) ? new Date("2027-02-14") : parsedDate;
 
-    const newEvents = pack.map((ceremony) => {
+    const existingNames = new Set((s.events || []).map((evItem) => (evItem.name || "").trim().toLowerCase()));
+    const freshCeremonies = pack.filter((ceremony) => !existingNames.has(ceremony.name.trim().toLowerCase()));
+
+    if (freshCeremonies.length === 0) {
+      set({ tradition: traditionName });
+      setPackFeedback(`All ${traditionName} ceremonies are already in your timeline.`);
+      setTimeout(() => setPackFeedback(""), 4000);
+      return;
+    }
+
+    const newEvents = freshCeremonies.map((ceremony) => {
       const ceremonyDate = new Date(baseWeddingDate);
       ceremonyDate.setDate(ceremonyDate.getDate() - (ceremony.daysBefore || 0));
       const dateStr = ceremonyDate.toISOString().split("T")[0];
@@ -62,7 +73,7 @@ function Planner() {
       events: [...o.events, ...newEvents]
     }));
 
-    setPackFeedback(`Loaded ${pack.length} traditional ceremonies for ${traditionName}.`);
+    setPackFeedback(`Loaded ${newEvents.length} traditional ceremonies for ${traditionName}.`);
     setTimeout(() => setPackFeedback(""), 4000);
   };
 
@@ -165,7 +176,7 @@ function Planner() {
           {/* Timeline of Ceremonies */}
           <div className="timeline">
             {[...s.events]
-              .sort((a, b) => a.date.localeCompare(b.date))
+              .sort((a, b) => (a.date || "").localeCompare(b.date || ""))
               .map((e) => {
                 const d = e.tasks.filter((t) => t.done).length;
                 return (
@@ -173,13 +184,33 @@ function Planner() {
                     key={e.id}
                     title={e.name}
                     aside={
-                      <small className="muted" style={{ fontWeight: 600 }}>
-                        {new Date(e.date).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric"
-                        })}
-                      </small>
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
+                        <small className="muted" style={{ fontWeight: 600 }}>
+                          {formatDate(e.date)}
+                        </small>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(`Remove ceremony "${e.name}" and its tasks?`)) {
+                              set((o) => ({ events: o.events.filter((x) => x.id !== e.id) }));
+                            }
+                          }}
+                          aria-label={`Delete ceremony ${e.name}`}
+                          title="Delete ceremony"
+                          style={{
+                            background: "none",
+                            border: "1px solid rgba(217, 59, 93, 0.28)",
+                            color: "var(--rose)",
+                            borderRadius: "6px",
+                            padding: "2px 7px",
+                            fontSize: "0.74rem",
+                            fontWeight: 600,
+                            cursor: "pointer"
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
                     }
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
@@ -188,26 +219,51 @@ function Planner() {
                     <Progress v={e.tasks.length ? (d / e.tasks.length) * 100 : 0} />
 
                     {e.tasks.map((t) => (
-                      <label key={t.id} className="check">
-                        <input
-                          type="checkbox"
-                          checked={t.done}
-                          onChange={() =>
+                      <div key={t.id} className="check" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <label style={{ display: "flex", alignItems: "center", gap: "8px", flex: 1, cursor: "pointer" }}>
+                          <input
+                            type="checkbox"
+                            checked={t.done}
+                            onChange={() =>
+                              set((o) => ({
+                                events: o.events.map((x) =>
+                                  x.id === e.id
+                                    ? {
+                                        ...x,
+                                        tasks: x.tasks.map((y) => (y.id === t.id ? { ...y, done: !y.done } : y))
+                                      }
+                                    : x
+                                )
+                              }))
+                            }
+                          />
+                          <span className={t.done ? "strike" : ""}>{t.t}</span>
+                          <small className="muted" style={{ marginLeft: "auto" }}>{t.who}</small>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
                             set((o) => ({
                               events: o.events.map((x) =>
-                                x.id === e.id
-                                  ? {
-                                      ...x,
-                                      tasks: x.tasks.map((y) => (y.id === t.id ? { ...y, done: !y.done } : y))
-                                    }
-                                  : x
+                                x.id === e.id ? { ...x, tasks: x.tasks.filter((y) => y.id !== t.id) } : x
                               )
                             }))
                           }
-                        />
-                        <span className={t.done ? "strike" : ""}>{t.t}</span>
-                        <small className="muted">{t.who}</small>
-                      </label>
+                          aria-label={`Delete task ${t.t}`}
+                          title="Delete task"
+                          style={{
+                            background: "none",
+                            border: "none",
+                            color: "var(--mut)",
+                            cursor: "pointer",
+                            padding: "2px 4px",
+                            display: "inline-flex",
+                            alignItems: "center"
+                          }}
+                        >
+                          <Icon name="x" size={13} />
+                        </button>
+                      </div>
                     ))}
 
                     <form
@@ -321,6 +377,24 @@ function Planner() {
                     <option key={t} value={t}>Round Table T{t}</option>
                   ))}
                 </select>
+                <button
+                  type="button"
+                  onClick={() => set((o) => ({ guests: o.guests.filter((y) => y.id !== x.id) }))}
+                  aria-label={`Remove guest ${x.name}`}
+                  title="Remove guest"
+                  style={{
+                    background: "none",
+                    border: "1px solid rgba(217, 59, 93, 0.25)",
+                    color: "var(--rose)",
+                    borderRadius: "6px",
+                    padding: "4px 7px",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center"
+                  }}
+                >
+                  <Icon name="x" size={13} />
+                </button>
               </div>
             ))}
           </Card>
@@ -341,7 +415,7 @@ function Planner() {
                         className={`dot ${x.rsvp}`}
                         title={`${x.name} (${x.rsvp})`}
                       >
-                        {x.name[0]}
+                        {((x.name || "?").trim()[0] || "?").toUpperCase()}
                       </span>
                     ))}
                 </div>
@@ -434,6 +508,24 @@ function Planner() {
                 >
                   {e.paid ? "Paid" : "Payment Due"}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => set((o) => ({ expenses: o.expenses.filter((y) => y.id !== e.id) }))}
+                  aria-label={`Delete expense ${e.item}`}
+                  title="Delete expense"
+                  style={{
+                    background: "none",
+                    border: "1px solid rgba(217, 59, 93, 0.25)",
+                    color: "var(--rose)",
+                    borderRadius: "6px",
+                    padding: "4px 7px",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center"
+                  }}
+                >
+                  <Icon name="x" size={13} />
+                </button>
               </div>
             ))}
           </Card>
@@ -460,9 +552,29 @@ function Planner() {
                     "{q.note}"
                   </small>
                 </div>
-                <span className="rsvp Pending">
-                  Awaiting Partner Reply
-                </span>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                  <span className="rsvp Pending">
+                    Awaiting Partner Reply
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => set((o) => ({ quotes: o.quotes.filter((y) => y.id !== q.id) }))}
+                    aria-label="Remove quote inquiry"
+                    title="Remove quote inquiry"
+                    style={{
+                      background: "none",
+                      border: "1px solid rgba(217, 59, 93, 0.25)",
+                      color: "var(--rose)",
+                      borderRadius: "6px",
+                      padding: "4px 7px",
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center"
+                    }}
+                  >
+                    <Icon name="x" size={13} />
+                  </button>
+                </div>
               </div>
             ))
           )}

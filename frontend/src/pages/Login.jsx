@@ -22,12 +22,12 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
-  // Registration Fields
-  const [coupleName, setCoupleName] = useState(s.couple || "Pooja & Rahul");
-  const [weddingDate, setWeddingDate] = useState(s.date || "2027-02-14");
-  const [city, setCity] = useState(s.city || "Jaipur");
-  const [budget, setBudget] = useState(s.budget || 1500000);
-  const [theme, setTheme] = useState(s.theme || "Floral Pastel");
+  // Registration Fields (always clean defaults — never inherit a previous user's state)
+  const [coupleName, setCoupleName] = useState("");
+  const [weddingDate, setWeddingDate] = useState("2027-02-14");
+  const [city, setCity] = useState("Jaipur");
+  const [budget, setBudget] = useState(1500000);
+  const [theme, setTheme] = useState("Floral Pastel");
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -85,22 +85,35 @@ export default function Login() {
 
     try {
       const endpoint = mode === "register" ? `${API_BASE}/api/auth/register` : `${API_BASE}/api/auth/login`;
+      const body =
+        mode === "register"
+          ? {
+              name:
+                role === "couple"
+                  ? coupleName.trim() || "Royal Wedding Celebration"
+                  : coupleName.trim() || "Vendor Partner",
+              email: trimmedEmail,
+              password,
+              role,
+              rememberMe,
+              weddingDetails: {
+                coupleName: coupleName.trim() || "Royal Wedding Celebration",
+                date: weddingDate,
+                city,
+                budget: Number(budget) || 1500000,
+                theme
+              }
+            }
+          : {
+              email: trimmedEmail,
+              password,
+              rememberMe
+            };
+
       const resp = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: role === "couple" ? coupleName : `${role.charAt(0).toUpperCase() + role.slice(1)} Partner`,
-          email: trimmedEmail,
-          password,
-          role,
-          weddingDetails: {
-            coupleName,
-            date: weddingDate,
-            city,
-            budget: Number(budget),
-            theme
-          }
-        })
+        body: JSON.stringify(body)
       });
 
       const data = await resp.json();
@@ -110,11 +123,11 @@ export default function Login() {
         return;
       }
 
-      // Persist authenticated session + user's MongoDB wedding plan
-      loginWithSession(data.token, data.user, data.plan);
+      // Persist authenticated session + user's wedding plan
+      loginWithSession(data.token, data.user, data.plan, rememberMe);
       navigate("/");
     } catch (err) {
-      setErrorMsg("Unable to connect to SubhVivah database server (port 5000). Please make sure the backend is running.");
+      setErrorMsg(`Unable to connect to SubhVivah database server (${API_BASE}). Please make sure the backend is running.`);
     } finally {
       setLoading(false);
     }
@@ -549,6 +562,34 @@ export default function Login() {
 
           {/* MAIN FORM */}
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+            {/* If Registering as Vendor: Show Business / Brand Name Field */}
+            {mode === "register" && role === "vendor" && (
+              <div>
+                <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, color: "var(--plum-deep)", marginBottom: "5px" }}>
+                  Vendor / Studio Business Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Royal Palace Events"
+                  value={coupleName}
+                  onChange={(e) => setCoupleName(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    border: "1.5px solid #E5E0DA",
+                    fontSize: "0.88rem",
+                    background: "#FFFFFF",
+                    outline: "none",
+                    transition: "border 0.2s"
+                  }}
+                  onFocus={(e) => (e.target.style.borderColor = "var(--plum)")}
+                  onBlur={(e) => (e.target.style.borderColor = "#E5E0DA")}
+                />
+              </div>
+            )}
+
             {/* If Registering as Couple: Show Profile Setup Fields */}
             {mode === "register" && role === "couple" && (
               <>
@@ -706,9 +747,7 @@ export default function Login() {
                     onClick={() => {
                       setErrorMsg("");
                       setInfoMsg(
-                        email.trim()
-                          ? `Password recovery instructions sent to ${email.trim()}.`
-                          : "Enter your email address above, then click Forgot password."
+                        "Self-service email password reset is not configured yet. Please contact the SubhVivah studio administrator for help or create a new account."
                       );
                     }}
                     style={{ background: "none", border: 0, padding: 0, color: "var(--plum)", fontSize: "0.76rem", cursor: "pointer", fontWeight: 600 }}

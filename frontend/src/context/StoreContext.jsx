@@ -38,7 +38,7 @@ export const useStore = () => useContext(Ctx);
 export function StoreProvider({ children }) {
   const [authToken, setAuthToken] = useState(() => {
     try {
-      return localStorage.getItem("subhvivah_token") || "";
+      return localStorage.getItem("subhvivah_token") || sessionStorage.getItem("subhvivah_token") || "";
     } catch {
       return "";
     }
@@ -129,20 +129,22 @@ export function StoreProvider({ children }) {
         });
         if (!res.ok) {
           if (res.status === 401 && !cancelled) {
-            localStorage.removeItem("subhvivah_token");
+            try {
+              localStorage.removeItem("subhvivah_token");
+              sessionStorage.removeItem("subhvivah_token");
+              localStorage.removeItem("subhvivah");
+            } catch {}
             setAuthToken("");
-            setS((prev) => ({
-              ...prev,
-              currentUser: { ...(prev.currentUser || {}), isLoggedIn: false }
-            }));
+            skipNextPlanSyncRef.current = true;
+            setS({ ...INIT, currentUser: { isLoggedIn: false } });
           }
           return;
         }
         const data = await res.json();
         if (!cancelled && data.user) {
           skipNextPlanSyncRef.current = true;
-          setS((prev) => ({
-            ...prev,
+          setS({
+            ...INIT,
             ...(data.plan || {}),
             currentUser: {
               id: data.user.id,
@@ -151,7 +153,7 @@ export function StoreProvider({ children }) {
               role: data.user.role,
               isLoggedIn: true
             }
-          }));
+          });
           setBackendConnected(true);
         }
       } catch {
@@ -191,7 +193,7 @@ export function StoreProvider({ children }) {
           guests: s.guests,
           expenses: s.expenses
         };
-        await fetch(`${API_BASE}/api/plan`, {
+        const res = await fetch(`${API_BASE}/api/plan`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
@@ -199,6 +201,16 @@ export function StoreProvider({ children }) {
           },
           body: JSON.stringify(payload)
         });
+        if (res.status === 401) {
+          try {
+            localStorage.removeItem("subhvivah_token");
+            sessionStorage.removeItem("subhvivah_token");
+            localStorage.removeItem("subhvivah");
+          } catch {}
+          skipNextPlanSyncRef.current = true;
+          setAuthToken("");
+          setS({ ...INIT, currentUser: { isLoggedIn: false } });
+        }
       } catch {
         // Ignore transient offline sync failure
       }
@@ -224,15 +236,20 @@ export function StoreProvider({ children }) {
     s.expenses
   ]);
 
-  const loginWithSession = useCallback((token, user, plan) => {
+  const loginWithSession = useCallback((token, user, plan, rememberMe = true) => {
     try {
-      localStorage.setItem("subhvivah_token", token);
+      if (rememberMe) {
+        localStorage.setItem("subhvivah_token", token);
+        sessionStorage.removeItem("subhvivah_token");
+      } else {
+        sessionStorage.setItem("subhvivah_token", token);
+        localStorage.removeItem("subhvivah_token");
+      }
     } catch {}
     skipNextPlanSyncRef.current = true;
     setAuthToken(token);
-    setS((prev) => ({
+    setS({
       ...INIT,
-      ...prev,
       ...(plan || {}),
       currentUser: {
         id: user.id,
@@ -241,18 +258,22 @@ export function StoreProvider({ children }) {
         role: user.role,
         isLoggedIn: true
       }
-    }));
+    });
   }, []);
 
   const logout = useCallback(() => {
     try {
       localStorage.removeItem("subhvivah_token");
+      sessionStorage.removeItem("subhvivah_token");
+      localStorage.removeItem("subhvivah");
+      localStorage.removeItem("subh_vivah");
     } catch {}
+    skipNextPlanSyncRef.current = true;
     setAuthToken("");
-    setS((prev) => ({
-      ...prev,
-      currentUser: { ...(prev.currentUser || {}), isLoggedIn: false }
-    }));
+    setS({
+      ...INIT,
+      currentUser: { isLoggedIn: false }
+    });
   }, []);
 
   const set = (p) => setS((o) => ({ ...o, ...(typeof p === "function" ? p(o) : p) }));

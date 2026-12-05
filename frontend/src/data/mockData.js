@@ -344,7 +344,7 @@ const TRADITIONS = {
       name: "Grand Baraat & Saat Phere",
       daysBefore: 0,
       tasks: [
-        { t: "Vintage vintage car / Ghodi procession clearance", who: "Groom's Side" },
+        { t: "Vintage car / Ghodi procession clearance", who: "Groom's Side" },
         { t: "Milni floral malas & welcome aarti thali", who: "Bride's Family" },
         { t: "Mandap havan samagri & 7 vows scroll check", who: "Pandit Ji" },
         { t: "Vidaai doli car decorated with tuberose", who: "Brother" }

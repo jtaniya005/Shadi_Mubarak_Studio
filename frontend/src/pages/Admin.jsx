@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { API_BASE, useStore } from "../context/StoreContext";
 import Arch from "../components/Arch";
 import Icon from "../components/Icons";
@@ -122,10 +122,18 @@ export default function Admin() {
     categories: []
   });
 
-  const showToast = (msg, type = "success") => {
+  const toastTimerRef = useRef(null);
+  const showToast = useCallback((msg, type = "success") => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ msg, type });
-    setTimeout(() => setToast(null), 3600);
-  };
+    toastTimerRef.current = setTimeout(() => setToast(null), 3600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const adminFetch = useCallback(
     async (endpoint, options = {}) => {
@@ -239,7 +247,7 @@ export default function Admin() {
       setAdminEmail(data.admin?.email || loginEmail.trim());
       setLoginPassword("");
     } catch {
-      setLoginError("Cannot connect to backend server (http://localhost:5000). Make sure the backend is running.");
+      setLoginError(`Cannot connect to backend server (${API_BASE}). Make sure the backend is running.`);
     } finally {
       setLoginLoading(false);
     }
@@ -285,13 +293,13 @@ export default function Admin() {
           method: "PUT",
           body: JSON.stringify(payload)
         });
-        showToast("Vendor updated in MongoDB!");
+        showToast("Vendor updated successfully!");
       } else {
         await adminFetch("/api/admin/vendors", {
           method: "POST",
           body: JSON.stringify(payload)
         });
-        showToast("New vendor added to MongoDB!");
+        showToast("New vendor added successfully!");
       }
       setVendorForm(EMPTY_VENDOR);
       setEditingVendorId(null);
@@ -450,7 +458,7 @@ export default function Admin() {
         method: "PUT",
         body: JSON.stringify(siteDraft)
       });
-      showToast("Home & site page content saved to MongoDB!");
+      showToast("Home & site page content saved!");
       await loadAllAdminData();
       refreshSiteData();
     } catch (err) {
@@ -883,7 +891,9 @@ export default function Admin() {
 
             <div style={cardStyle}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-                <h3 style={{ margin: 0, color: "#2E0A2A" }}>Recent User Login Activity (MongoDB)</h3>
+                <h3 style={{ margin: 0, color: "#2E0A2A" }}>
+                  Recent User Login Activity ({overview?.dbMode === "mongodb-atlas" ? "MongoDB Atlas" : "Local JSON DB"})
+                </h3>
                 <button
                   onClick={() => setTab("users")}
                   style={{ background: "none", border: "none", color: "#4C1544", fontWeight: 700, cursor: "pointer" }}
@@ -932,7 +942,7 @@ export default function Admin() {
               <div>
                 <h2 style={{ margin: 0, color: "#2E0A2A" }}>Registered Users &amp; Login Database</h2>
                 <p style={{ margin: "4px 0 0", fontSize: "0.86rem", color: "#6D5B69" }}>
-                  Every user registration, login timestamp, and synced wedding plan stored in MongoDB Atlas.
+                  Every user registration, login timestamp, and synced wedding plan stored in {overview?.dbMode === "mongodb-atlas" ? "MongoDB Atlas" : "the persistent local database"}.
                 </p>
               </div>
               <input
@@ -1028,7 +1038,7 @@ export default function Admin() {
 
         {/* ================= TAB 3: VENDORS CRUD ================= */}
         {tab === "vendors" && (
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(320px, 430px) 1fr", gap: "22px", alignItems: "start" }}>
+          <div className="admin-split-grid">
             <form onSubmit={handleSaveVendor} style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <h3 style={{ margin: 0, color: "#2E0A2A" }}>
@@ -1128,7 +1138,7 @@ export default function Admin() {
             </form>
 
             <div style={cardStyle}>
-              <h3 style={{ margin: "0 0 14px", color: "#2E0A2A" }}>Live Vendors in MongoDB ({vendors.length})</h3>
+              <h3 style={{ margin: "0 0 14px", color: "#2E0A2A" }}>Live Vendors ({vendors.length})</h3>
               <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                 {vendors.map((v) => (
                   <div
@@ -1184,7 +1194,7 @@ export default function Admin() {
 
         {/* ================= TAB 4: REAL STORIES CRUD ================= */}
         {tab === "stories" && (
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(320px, 420px) 1fr", gap: "22px", alignItems: "start" }}>
+          <div className="admin-split-grid">
             <form onSubmit={handleSaveStory} style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <h3 style={{ margin: 0, color: "#2E0A2A" }}>
@@ -1280,7 +1290,7 @@ export default function Admin() {
 
         {/* ================= TAB 5: SHUBH MUHURATS CRUD ================= */}
         {tab === "muhurats" && (
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(320px, 420px) 1fr", gap: "22px", alignItems: "start" }}>
+          <div className="admin-split-grid">
             <form onSubmit={handleSaveMuhurat} style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <h3 style={{ margin: 0, color: "#2E0A2A" }}>
@@ -1429,13 +1439,26 @@ export default function Admin() {
                   <input value={siteDraft.studioSpotlight?.title || ""} onChange={(e) => setSiteDraft({ ...siteDraft, studioSpotlight: { ...siteDraft.studioSpotlight, title: e.target.value } })} style={inputStyle} />
                 </div>
                 <div>
+                  <label style={labelStyle}>Studio Spotlight CTA Button</label>
+                  <input value={siteDraft.studioSpotlight?.ctaText || ""} onChange={(e) => setSiteDraft({ ...siteDraft, studioSpotlight: { ...siteDraft.studioSpotlight, ctaText: e.target.value } })} style={inputStyle} />
+                </div>
+                <div>
                   <label style={labelStyle}>VIP Banner Title</label>
                   <input value={siteDraft.vipBanner?.title || ""} onChange={(e) => setSiteDraft({ ...siteDraft, vipBanner: { ...siteDraft.vipBanner, title: e.target.value } })} style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>VIP Banner CTA Button</label>
+                  <input value={siteDraft.vipBanner?.ctaText || ""} onChange={(e) => setSiteDraft({ ...siteDraft, vipBanner: { ...siteDraft.vipBanner, ctaText: e.target.value } })} style={inputStyle} />
                 </div>
                 <div>
                   <label style={labelStyle}>Direct Phone Number (Footer)</label>
                   <input value={siteDraft.vipBanner?.phoneNumber || ""} onChange={(e) => setSiteDraft({ ...siteDraft, vipBanner: { ...siteDraft.vipBanner, phoneNumber: e.target.value } })} style={inputStyle} />
                 </div>
+              </div>
+
+              <div>
+                <label style={labelStyle}>Studio Spotlight Description</label>
+                <textarea rows={2} value={siteDraft.studioSpotlight?.description || ""} onChange={(e) => setSiteDraft({ ...siteDraft, studioSpotlight: { ...siteDraft.studioSpotlight, description: e.target.value } })} style={{ ...inputStyle, fontFamily: "inherit" }} />
               </div>
 
               <div>
@@ -1489,7 +1512,7 @@ export default function Admin() {
             </form>
 
             {/* Popular Packages Manager */}
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(320px, 400px) 1fr", gap: "22px", alignItems: "start" }}>
+            <div className="admin-split-grid">
               <form onSubmit={handleSavePackage} style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: "10px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <h3 style={{ margin: 0, color: "#2E0A2A" }}>

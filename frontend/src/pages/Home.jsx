@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useStore } from "../context/StoreContext";
 import Icon from "../components/Icons";
 import VendorCard from "../components/VendorCard";
 import { VENDORS, SHUBH_MUHURATS, REAL_STORIES, CATEGORY_CARDS } from "../data/mockData";
-import { inr, days } from "../utils/helpers";
+import { inr, days, formatDate } from "../utils/helpers";
 
 function Home({ onOpenVip }) {
   const { s, set, vendors, siteContent } = useStore();
@@ -24,10 +24,17 @@ function Home({ onOpenVip }) {
   const [guests, setGuests] = useState(250);
   const [budgetTier, setBudgetTier] = useState(1500000);
 
+  useEffect(() => {
+    if (s.city) setCity(s.city);
+  }, [s.city]);
+
   const handleHeroSearch = (e) => {
     e.preventDefault();
-    set({ city, budget: budgetTier });
-    navigate(cat === "All" ? "/vendors" : `/vendors?cat=${cat}`);
+    const params = new URLSearchParams();
+    if (cat && cat !== "All") params.set("cat", cat);
+    if (city && city !== "All") params.set("city", city);
+    const qs = params.toString();
+    navigate(qs ? `/vendors?${qs}` : "/vendors");
   };
 
   const featuredVendors = allVendors.filter((v) => v.verified).slice(0, 4);
@@ -228,7 +235,7 @@ function Home({ onOpenVip }) {
               <div key={m.id} className={`muhurat-card ${isCurrent ? "active-date" : ""}`}>
                 <span className="muhurat-badge">{m.season}</span>
                 <div className="muhurat-date">
-                  {new Date(m.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  {formatDate(m.date)}
                 </div>
                 <div className="muhurat-nakshatra" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
                   <Icon name="sparkles" size={13} color="var(--gold)" />
@@ -284,7 +291,7 @@ function Home({ onOpenVip }) {
                 <div className="mini-dash-date">
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                     <Icon name="calendar" size={13} color="var(--gold-rich)" />
-                    {new Date(s.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                    {formatDate(s.date)}
                   </span>
                   <span className="mini-dash-days">{days(s.date)} days away</span>
                 </div>

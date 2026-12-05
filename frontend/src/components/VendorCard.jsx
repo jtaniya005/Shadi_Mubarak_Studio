@@ -7,7 +7,7 @@ import { inr } from "../utils/helpers";
 
 function VendorCard({ v, compare, toggleCompare }) {
   const { s, set } = useStore();
-  const saved = s.saved.includes(v.id);
+  const saved = (s.saved || []).some((x) => String(x) === String(v.id));
 
   return (
     <article className="vendor">
@@ -51,7 +51,7 @@ function VendorCard({ v, compare, toggleCompare }) {
         <div className="row">
           <button
             className={`btn ghost ${saved ? "on" : ""}`}
-            onClick={() => set((o) => ({ saved: saved ? o.saved.filter((x) => x !== v.id) : [...o.saved, v.id] }))}
+            onClick={() => set((o) => ({ saved: saved ? o.saved.filter((x) => String(x) !== String(v.id)) : [...o.saved, v.id] }))}
             aria-pressed={saved}
             style={{ flex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}
           >

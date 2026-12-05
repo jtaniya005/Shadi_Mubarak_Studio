@@ -37,8 +37,9 @@ function Insights() {
   }
 
   // Affinity from shortlisted / saved vendors
+  const savedSet = new Set((s.saved || []).map(String));
   (s.saved || []).forEach((id) => {
-    const v = allVendors.find((x) => x.id === id);
+    const v = allVendors.find((x) => String(x.id) === String(id));
     if (v && v.themes) {
       v.themes.forEach((t) => {
         if (themeScores[t] !== undefined) {
@@ -114,7 +115,8 @@ function Insights() {
 
   // 5. SUGGESTED VENDORS BY PREFERENCES
   // Recommend vendors based on: city, budget, preferred category, and saved theme
-  const suggestedVendors = allVendors.filter((v) => !(s.saved || []).includes(v.id))
+  const estCateringGuests = Math.max(250, (s.guests || []).length);
+  const suggestedVendors = allVendors.filter((v) => !savedSet.has(String(v.id)))
     .map((v) => {
       let score = 0;
       const matchReasons = [];
@@ -137,11 +139,16 @@ function Insights() {
         matchReasons.push(`Matches frequently viewed category (${v.cat})`);
       }
 
-      // Budget check
+      // Budget check (for Catering, multiply per-plate base by estimated wedding guest count)
       const catBudget = (CAT_PLAN[v.cat] ? CAT_PLAN[v.cat] / 100 : 0.2) * totalBudget;
-      if (v.base <= catBudget) {
+      const estimatedVendorCost = v.cat === "Catering" ? v.base * estCateringGuests : v.base;
+      if (estimatedVendorCost <= catBudget) {
         score += 15;
-        matchReasons.push(`Base pricing fits your ${v.cat} budget allocation`);
+        matchReasons.push(
+          v.cat === "Catering"
+            ? `Estimated ${estCateringGuests}-guest catering (${inr(estimatedVendorCost)}) fits your Catering budget`
+            : `Base pricing fits your ${v.cat} budget allocation`
+        );
       }
 
       // Quality checks

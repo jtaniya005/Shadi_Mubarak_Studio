@@ -1,103 +1,97 @@
 # SubhVivah — Luxury Wedding Planning & Vendor Coordination Studio
 
-**SubhVivah** is a modern, responsive wedding planning and vendor coordination web platform built with React 18, React Router, custom SVG visualizations, and client-side `localStorage` persistence. It unifies palatial vendor discovery, side-by-side vendor comparisons, cultural ceremony timelines, interactive guest-list seating layouts, itemized wedding accounts, and rule-based AI styling intelligence into one seamless luxury experience.
+**SubhVivah** is a full-stack wedding planning and vendor coordination platform built with **React 18 + Vite** on the frontend and **Node.js + Express + MongoDB (Mongoose)** on the backend (with automatic persistent local JSON fallback when MongoDB Atlas is unavailable).
+
+It unifies palatial vendor discovery, side-by-side vendor comparisons, cultural ceremony timelines, interactive guest-list seating layouts, itemized wedding accounts, personalized styling insights, VIP Concierge allocation, and a hidden Admin CMS console.
 
 ---
 
 ## 🌟 Core Product Features & Modules
 
 ### 1. Wedding Dashboard (`/dashboard`)
-- **Auspicious Event Countdown:** Interactive countdown arch calculating days to the sacred ceremony with a date picker.
-- **Milestone Progress Ring:** Real-time completion tracker for ceremony rituals and planning tasks.
-- **Budget Health Overview:** Dynamic budget utilization progress bar with live remaining balance calculation.
-- **Ceremony Checklist:** Interactive ritual checklist to check/uncheck tasks with instant state persistence.
-- **Shubh Muhurat Auspicious Calendar:** Aligned with Vedic astrology, high Guna, and sacred Nakshatras.
-- **Dream Wedding Cost Estimator:** Real-time budget allocation benchmark based on guest count and destination city.
+- **Executive 4-KPI Strip:** Live ceremony date picker & countdown, editable celebration name, budget commitment status, and VIP Vivah Concierge shortcut.
+- **Wedding Budget & Cost Estimator:** Instant category budget benchmarks based on destination city, aesthetic vibe, and guest count.
+- **Shubh Muhurat Auspicious Calendar:** Vedic Panchang & Nakshatra aligned wedding dates synced to your studio.
+- **Ceremony Checklist:** Interactive ritual checklist with live cloud persistence.
 
 ### 2. Vendor Explorer & Directory (`/vendors`)
-- **Curated Multi-Category Directory:** Handpicked partners across **Venues, Royal Catering, Bespoke Decor, and Cinema & Photography**.
-- **Comprehensive Filtering & Search:**
-  - Real-time text search by vendor name, style, or cuisine.
-  - Category dropdown filter.
-  - Destination city filter (*Jaipur, Udaipur, Delhi, Goa, Mumbai*).
-  - Sorting by Highest Rating or Starting Price.
-  - Verified partners audit filter.
-- **Side-by-Side Comparison Matrix:** Compare up to 3 selected vendors simultaneously across pricing, ratings, experience, verified audit credentials, and aesthetic themes.
+- **Multi-Category Directory:** Curated partners across **Venues, Royal Catering, Bespoke Decor, and Cinema & Photography**.
+- **Search & Filters:** Text search, category filter, destination city filter, sorting by rating or price, and SubhVivah Verified™ audit toggle.
+- **Side-by-Side Comparison Matrix:** Compare up to 3 vendors simultaneously across pricing, ratings, experience, verified audit points, and themes.
 
 ### 3. Vendor Profiles & Quotations (`/vendors/:id`)
-- **Detailed Vendor Showcase:** High-resolution imagery, experience level, verified audit badges, and stylistic themes.
-- **Service Tier Cards:** Interactive package selection with transparent pricing.
-- **Direct Quotation Request Generator:** Custom note and requirements generator that saves inquiries directly into the user's studio.
-- **Save to Shortlist:** Heart toggle to bookmark preferred vendors.
+- **Detailed Showcase:** Imagery, experience level, verified credentials, and interactive package cards.
+- **Direct Quotation Request:** Submit inquiries saved directly to your Wedding Planner account.
+- **Shortlist Toggle:** Bookmark preferred partners across the studio.
 
 ### 4. Wedding Planner & Budget Suite (`/planner`)
-- **Ceremony Timeline & Ritual Pack Loader:**
-  - Schedule ceremonies (*Mehendi & Sangeet, Wedding Ceremony / Saat Phere, etc.*).
-  - One-click cultural tradition pack loader (*North Indian / Punjabi, Marwari / Rajasthani, South Indian*).
-  - Add custom ceremonies, dates, and assign tasks with designated team members.
-- **Guest List & Visual Seating Studio:**
-  - Guest directory with RSVP state toggling (`Yes`, `Pending`, `No`).
-  - Guest group segmentation by bride's or groom's side.
-  - Visual round banqueting table layout (`T1`–`T4`) with real-time occupancy and RSVP color indicators.
-- **Budget & Accounts Management:**
-  - Total wedding budget target adjuster.
-  - Interactive SVG Category Donut Chart.
-  - Itemized expenditure ledger with `Paid` vs `Due` toggling and custom expense creation.
-- **Quotation Inquiries Tracker:** Centralized tracker for all submitted vendor quote requests.
+- **Ceremony Timeline & Cultural Ritual Packs:** One-click ritual packs (*North Indian / Punjabi, Marwari / Rajasthani, South Indian*) plus custom ceremony/task creation and removal.
+- **Guest List & Visual Seating Studio:** RSVP toggling (`Yes`, `Pending`, `No`), Bride/Groom segmentation, round banqueting tables (`T1`–`T4`), and guest removal.
+- **Budget & Accounts Management:** SVG Category Donut Chart, budget target adjuster, itemized paid/due accounts, and expense removal.
+- **Quotation Inquiries Tracker:** Track and manage submitted vendor quote bids.
 
-### 5. AI Styling & Vendor Insights (`/insights`)
-- **Rule-Based Heuristic Visualizations:**
-  1. **Preferred Wedding Themes:** Theme affinity and color palette match chart.
-  2. **Frequently Viewed Vendor Types:** Real-time browsing history matrix tracked across profile views.
-  3. **Budget Allocation Patterns:** Actual spend % vs recommended Vedic wedding benchmark % variance chart.
-  4. **Popular Service Packages:** Most requested package tiers distribution.
-  5. **Suggested Vendors by Preferences:** Algorithmic recommendation scoring based on theme harmony, ratings, and unshortlisted candidates.
-- **AI Planning Suggestions & Advisory:** Automated heuristic alerts advising on budget category variances, pending milestones, and next critical tasks.
+### 5. Personalized Styling & Vendor Insights (`/insights`)
+- Theme affinity breakdown, category exploration tracking, category budget utilization alerts, curated packages, and smart vendor recommendations.
+
+### 6. Hidden Admin CMS (`/admin` or `/#/admin`)
+- Protected by server-side fixed admin credentials (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) and HMAC-signed tokens.
+- Manage users & login history, CRUD vendors, Real Wedding Stories, Shubh Muhurat dates, Popular Packages, and Hero/VIP site copy live.
 
 ---
 
 ## 🛠️ Architecture & Tech Stack
 
-- **Frontend Framework:** React 18 (SPA)
-- **Routing:** React Router DOM (HashRouter for clean static hosting compatibility)
-- **State Management:** React Context API (`StoreContext`) with transparent `localStorage` synchronization
-- **Styling:** Custom CSS Design System with royal Indian wedding color tokens (Plum, Rich Gold, Emerald Teal, Ruby Rose)
-- **Visualizations:** Pure SVG Data Visualizations (Donut chart, Horizontal comparative bars, Progress rings, Round-table layout)
-- **Zero Backend Dependency:** 100% client-side execution with mock JSON dataset and `localStorage` persistence
+- **Frontend (`frontend/`):** React 18, React Router DOM v6 (HashRouter), Vite, React Context (`StoreContext`), custom CSS design system, and SVG visualizations.
+- **Backend (`backend/`):** Express 4, Mongoose 8 (MongoDB Atlas), scrypt password hashing, HMAC-SHA256 bearer tokens, rate limiting, and local JSON fallback (`backend/data/local-db.json`).
 
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js (v18 or higher recommended)
-- npm or pnpm
+- Node.js v18+
+- npm
 
-### Installation
-
+### 1. Install Dependencies
 ```bash
-# Clone the repository
-git clone https://github.com/jtaniya005/Shadi_Mubarak_Studio.git
+npm --prefix frontend install
+npm --prefix backend install
+```
 
-# Navigate to project directory
-cd SubhVivah
+### 2. Configure Environment Variables
+Create `backend/.env` with:
+```env
+PORT=5000
+MONGO_URI=your_mongodb_atlas_connection_string
+CLIENT_URL=http://localhost:5173
+ADMIN_EMAIL=admin@yourdomain.com
+ADMIN_PASSWORD=your_strong_admin_password
+AUTH_SECRET=your_random_secret_key
+```
+*(If `MONGO_URI` is omitted or unreachable, the backend automatically falls back to `backend/data/local-db.json`.)*
 
-# Install dependencies
-npm install
+### 3. Run Locally
+Start the backend API server (port `5000`):
+```bash
+npm run backend
+```
 
-# Start development server
+In a second terminal, start the frontend dev server (port `5173`):
+```bash
 npm run dev
 ```
 
-The application will be available at `http://localhost:5173`.
+### 4. Seed Default Catalog Data (Optional)
+Upserts default vendors and CMS content into MongoDB without deleting existing user wedding plans:
+```bash
+npm run seed
+```
 
-### Production Build
-
+### 5. Production Build
 ```bash
 npm run build
 ```
-
-The optimized production assets will be output to the `dist/` directory.
+Outputs the production bundle to `frontend/dist/`.
 
 ---
 
